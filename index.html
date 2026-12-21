@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testing Rush</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,500&display=swap">
+<style>
+:root{color-scheme:dark;--asph:#202328;--asph2:#17191d;--lane:#2b2f35;--ink:#f4f1ea;--mute:#a7adb6;--paper:#fbf9f4;--pink:#1b1b1f;--red:#e8392b;--gold:#ffc93c;--ok:#1fbf7f;--warn:#f2a51f;--line:#ffffff1f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#1d2024;color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+button{font:inherit;cursor:pointer;color:inherit}
+.ic{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-.14em}
+.disp{font-family:"Saira Condensed","Arial Narrow",sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;touch-action:none;background:var(--asph);overflow:hidden;box-shadow:0 0 0 2000px #1d2024}
+.btn{background:var(--gold);color:#241a00;border:0;border-radius:10px;font-weight:700;padding:10px 22px;min-height:44px;font-size:18px}
+.btn.red{background:var(--red);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid #ffffff40}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn:focus-visible,.tb:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+</style>
+<div id="stage"></div>
+<div id="dragLayer" style="position:fixed;inset:0;pointer-events:none;z-index:50"></div>
+
+<style>
+/* menu */
+.menu{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);background:#14161a}
+.menu .l{padding:96px 72px;display:flex;flex-direction:column;justify-content:center;gap:22px;position:relative;z-index:1}
+.menu h1{font-family:"Saira Condensed",sans-serif;font-weight:800;font-style:italic;font-size:120px;line-height:.9;margin:0;letter-spacing:.01em;text-transform:none}
+.menu h1 span{color:var(--red)}
+.menu p{font-size:22px;color:#d4d7dc;max-width:30ch;margin:0}
+.menu .mb{display:flex;flex-direction:column;gap:14px;max-width:340px;margin-top:10px}
+.menu .mb .btn{font-size:24px;padding:14px 22px;text-align:left;display:flex;justify-content:space-between;align-items:center}
+.menu .small{font-size:15px;color:#8a9099;margin-top:16px}
+.menu svg.poster{width:100%;height:100%;display:block}
+</style>
+
+<style>
+/* top bar */
+#top{position:absolute;left:0;top:0;width:1600px;height:68px;display:flex;align-items:center;gap:22px;padding:0 24px;background:#121417;border-bottom:3px solid var(--red)}
+#top .logo{font-family:"Saira Condensed",sans-serif;font-weight:800;font-style:italic;font-size:32px;letter-spacing:.01em}
+#top .logo span{color:var(--red)}
+#top .sp{flex:1}
+.stat{display:flex;align-items:center;gap:8px;font-size:19px;color:#d9dce1}
+.stat b{font-family:"Saira Condensed",sans-serif;font-size:26px;color:var(--ink)}
+.lives{display:flex;align-items:center;gap:4px}
+.lives .ic{width:46px;height:46px;color:var(--red)}
+.lives .ic.full{fill:var(--red)}
+.lives .ic.lost{color:#4a4e55}
+.lives .lc{font-family:"Saira Condensed",sans-serif;font-weight:800;font-size:36px;margin-left:8px;color:var(--ink)}
+.tb{background:#24272c;border:1px solid #ffffff22;border-radius:9px;padding:6px 14px;min-height:42px;font-size:17px;display:flex;align-items:center;gap:6px}
+.tb:disabled{opacity:.35;cursor:not-allowed}
+.demo{background:var(--gold);color:#241a00;font-weight:700;border-radius:6px;padding:2px 10px;font-size:15px}
+.finale{background:#3a1410;color:#ffb2a8;border:1px solid var(--red);border-radius:8px;padding:4px 12px;font-size:16px}
+</style>
+
+<style>
+/* zones */
+.zone{position:absolute;border-radius:16px}
+.ztag{position:absolute;top:-12px;left:22px;background:var(--asph);padding:0 10px;font-family:"Saira Condensed",sans-serif;font-weight:700;font-size:17px;letter-spacing:.08em;color:#8a9099;border-radius:6px}
+#desk{left:24px;top:82px;width:1552px;height:186px;background:#1a1c20;border:1px solid #ffffff14}
+#desk .row{position:absolute;left:14px;right:14px;top:16px;bottom:12px;display:flex;gap:12px;align-items:stretch}
+#desk .empty{color:#6f757e;font-size:19px;align-self:center;padding-left:10px}
+#table{left:24px;top:282px;width:1552px;height:290px;background:var(--lane);border:1px solid #ffffff10}
+#table::before,#table::after{content:"";position:absolute;left:14px;right:14px;height:0;border-top:3px dashed #ffffff22}
+#table::before{top:6px}#table::after{bottom:6px}
+#slots{position:absolute;left:11px;top:14px;display:flex;gap:8px}
+.slot{width:186px;height:262px;border-radius:14px;border:2px dashed #ffffff30;position:relative}
+.slot.valid{border-color:var(--gold);background:#ffc93c14}
+.slot.over{background:#ffc93c33}
+#handZone{left:0;top:578px;width:1600px;height:322px;border-radius:0}
+</style>
+
+<style>
+/* warnings */
+.warn{flex:1 1 0;max-width:304px;min-width:140px;background:var(--paper);color:var(--pink);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;cursor:pointer;position:relative;transition:transform .15s,opacity .2s,box-shadow .15s}
+.warn:hover{transform:translateY(-3px)}
+.warn .wh{display:flex;align-items:center;gap:6px;padding:6px 12px;background:#e9e4da;font-weight:700;font-size:15px;color:#3a3530}
+.warn .wh .src{font-weight:500;color:#6d665d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.warn .wb{padding:7px 12px;font-size:16.5px;line-height:1.28;flex:1;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
+.warn .wf{display:flex;justify-content:space-between;align-items:center;padding:5px 12px 7px;font-size:14.5px;font-weight:700;border-top:1px solid #0000001a}
+.str{display:flex;gap:3px;align-items:center;color:var(--red)}
+.str i{width:8px;height:18px;border-radius:3px;background:var(--red);display:block}
+.cd{display:flex;gap:4px;align-items:center;color:#3a3530}
+.cd.now{color:#fff;background:var(--red);border-radius:6px;padding:1px 8px}
+.acc{position:absolute;right:8px;top:36px;background:#2c2060;color:#fff;font-size:13px;font-weight:600;border-radius:6px;padding:2px 8px}
+.acc:hover::after{content:"Accepted risk: when it strikes it can at most be Contained. No life is lost; next sprint's budget drops by its strength minus your protection.";position:absolute;right:0;top:calc(100% + 6px);width:260px;background:#121417;color:#fff;font-size:13.5px;font-weight:500;line-height:1.3;padding:8px 10px;border-radius:8px;z-index:6;white-space:normal}
+.warn.valid{box-shadow:0 0 0 4px var(--gold)}
+.warn.over{box-shadow:0 0 0 6px var(--gold);transform:translateY(-4px)}
+.warn.strike{animation:strike .9s ease-in-out}
+@keyframes strike{0%{transform:none}20%{transform:translateY(-10px) scale(1.04)}40%{transform:translateX(-6px)}60%{transform:translateX(6px)}100%{transform:translateY(30px);opacity:.15}}
+.kind-Chat .wh{background:#dfe9f7}.kind-Email .wh{background:#ece3f5}.kind-Log .wb{font-family:ui-monospace,Menlo,monospace;font-size:15px}.kind-Log .wh{background:#dde3da}.kind-Ticket .wh{background:#f7e4d6}.kind-Notes .wh{background:#f4efc9}.kind-Story .wh{background:#d9efe9}
+</style>
+
+<style>
+/* cards */
+.card{width:186px;height:262px;border-radius:14px;background:var(--paper);color:var(--pink);position:relative;display:flex;flex-direction:column;overflow:hidden;border:2px solid #00000022;box-shadow:0 6px 0 #00000055}
+.card .ctop{display:flex;align-items:center;padding:10px 46px 0 11px;min-height:10px}
+.card .act{display:flex;align-items:center;gap:4px;font-weight:800;font-size:18px;line-height:1;color:#4a2fc0;border:2px solid #4a2fc0;background:#efeaff;border-radius:8px;padding:3px 9px 3px 6px}
+.card .act .ic{width:20px;height:20px;color:#4a2fc0;fill:#4a2fc0}
+.card.k-active .ttl{padding-top:7px}
+.card.big .act{font-size:24px;border-width:3px;padding:4px 12px 4px 8px;border-radius:10px}
+.card.big .act .ic{width:26px;height:26px}
+.cost{position:absolute;right:8px;top:8px;width:34px;height:34px;border-radius:50%;background:var(--gold);color:#3a2700;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:19px;box-shadow:inset 0 -3px 0 #d49b10}
+.card .ttl{font-family:"Saira Condensed",sans-serif;font-weight:800;font-size:24px;line-height:1;padding:0 44px 0 11px;letter-spacing:.005em}
+.card .line{font-size:14.5px;line-height:1.26;padding:6px 11px 0;color:#3f3a35}
+.card .prot{padding:7px 11px 0;display:flex;flex-direction:column;gap:2px}
+.card .plabel{font-size:12px;font-weight:600;color:#7b746a}
+.card .pt{display:flex;align-items:center;gap:5px;font-size:13.5px;font-weight:600;line-height:1.15}
+.card .pt .ic{width:15px;height:15px;color:var(--c)}
+.card .eff{margin:10px 11px 0;padding:9px 10px;background:#efeaff;border-radius:9px;font-size:16px;line-height:1.25;font-weight:600;color:#2c2060}
+.card .pas{margin:6px 9px 0;padding:4px 7px;background:#fff4cf;border-radius:6px;font-size:12px;line-height:1.2;font-weight:600;color:#5a4300}
+.card .bot{margin-top:auto;padding-top:6px}
+.card.fit1 .ttl{font-size:21.5px}.card.fit1 .line{font-size:13.5px}.card.fit1 .pt{font-size:12.5px}
+.card.fit2 .ttl{font-size:20px}.card.fit2 .line{font-size:12.5px;line-height:1.18}.card.fit2 .pt{font-size:12px;line-height:1.1}.card.fit2 .plabel{display:none}.card.fit2 .pas{font-size:11px}
+.pips{display:flex;gap:5px;justify-content:center;padding:4px 6px;border-radius:8px;margin:0 auto 6px;position:relative;width:max-content}
+.pips i{width:36px;height:11px;border-radius:6px;border:2px solid #2d2a27;display:block}
+.pips i.on{background:#2d2a27}
+.card.habit .pips i.on{background:var(--c);border-color:var(--c)}
+.pips .hab{position:absolute;right:-18px;top:3px;color:var(--c)}
+.pips .hab .ic{width:15px;height:15px}
+.strip{height:27px;background:var(--c);display:flex;align-items:center;justify-content:center;gap:4px;font-size:12.5px;font-weight:700;color:#141414;white-space:nowrap;letter-spacing:-.01em}
+.strip .ic{width:14px;height:14px}
+.card.risk{border:3px solid var(--red);box-shadow:0 6px 0 #00000055,0 0 0 3px #e8392b40}
+.card .rtag{font-size:12.5px;font-weight:700;color:var(--red);text-align:center;margin-top:-3px;padding-bottom:4px}
+.card.rein .pips{outline:3px solid var(--gold);background:#fff0b8}
+.pips[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);background:#121417;color:#fff;font-size:13.5px;font-weight:600;white-space:nowrap;padding:5px 10px;border-radius:7px;z-index:5}
+.card.big{width:340px;height:478px;border-radius:20px}
+.card.big .ttl{font-size:40px;padding:6px 66px 0 18px}
+.card.big .ctop{padding:14px 66px 0 18px}
+.card.big .cost{width:46px;height:46px;font-size:25px;right:14px;top:14px}
+.card.big .line{font-size:19px;padding:10px 18px 0}
+.card.big .prot{padding:12px 18px 0;gap:5px}
+.card.big .plabel{font-size:14px}
+.card.big .pt{font-size:17.5px}
+.card.big .pt .ic{width:20px;height:20px}
+.card.big .eff{font-size:20px;margin:14px 18px 0;padding:12px 14px}
+.card.big .pas{font-size:15px;margin:10px 18px 0;padding:6px 9px}
+.card.big .pips i{width:50px;height:14px}
+.card.big .strip{height:38px;font-size:16px}
+.card.big .ref{font-size:14px;color:#6d665d;padding:8px 18px 0}
+.tipbox{margin:12px 18px 0;padding:9px 12px;background:#eaf1ff;border-radius:10px;font-size:15.5px;line-height:1.3;color:#1f2b55}
+.stamp{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) rotate(-14deg);border:4px solid var(--red);color:var(--red);background:#fffdf8;font-family:"Saira Condensed",sans-serif;font-weight:800;font-size:34px;padding:2px 18px;border-radius:8px;letter-spacing:.06em}
+.card.big .stamp{font-size:58px}
+</style>
+
+<style>
+/* table cards and hand */
+.tcard{position:absolute;left:0;top:0;cursor:grab;transition:transform .15s,opacity .2s}
+.tcard:hover{transform:translateY(-4px)}
+.tcard.valid .card{box-shadow:0 6px 0 #00000055,0 0 0 4px var(--gold)}
+.tcard.valid{transform:translateY(-8px)}
+.tcard.over .card{box-shadow:0 0 0 7px var(--gold)}
+.tcard.pop .pips{animation:pop .6s ease-out}
+.tcard.shield .card::after{content:"";position:absolute;inset:0;border-radius:12px;box-shadow:inset 0 0 0 5px var(--ok);animation:flash 1.2s ease-out forwards}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+@keyframes flash{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+.tcard.fading{animation:fade .9s ease-in forwards}
+@keyframes fade{to{filter:grayscale(1);opacity:0;transform:translateY(40px) scale(.85)}}
+#hand{position:absolute;left:0;right:0;top:52px;height:270px;transition:transform .18s}
+#hand:hover{transform:translateY(-30px)}
+.hc{position:absolute;top:0;cursor:grab;transition:transform .16s,margin .16s;transform-origin:50% 100%}
+.hc:hover,.hc.pin{z-index:20;margin-top:-24px}
+.hc.pin .card{box-shadow:0 6px 0 #00000055,0 0 0 4px var(--gold)}
+.hc.new{animation:deal .45s ease-out}
+@keyframes deal{from{opacity:0;transform:translate(-500px,40px) rotate(-30deg)}}
+#preview{position:absolute;z-index:30;pointer-events:none}
+#piles{position:absolute;left:30px;top:62px;display:flex;gap:16px}
+.pile{width:112px;height:156px;border-radius:12px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:600;font-size:16px;color:#c9cdd3}
+.pile.deck{background:repeating-linear-gradient(45deg,#2e3238 0 10px,#262a2f 10px 20px);border:2px solid #ffffff22}
+.pile.deck b,.pile.trash b{font-family:"Saira Condensed",sans-serif;font-size:32px;color:var(--ink)}
+.pile.trash{border:2px dashed #ffffff33;background:#1c1e22}
+.pile.trash .ic{width:40px;height:40px;display:none}
+.pile.trash.armed{border-color:var(--red);background:#3a1410;color:#fff}
+.pile.trash.armed .ic{display:block}.pile.trash.armed .dc{display:none}
+.pile.trash.armed.valid{box-shadow:0 0 0 4px var(--red)}
+.pile.trash.over{transform:scale(1.08)}
+.pile .badge{position:absolute;top:-10px;right:-10px;background:var(--red);color:#fff;border-radius:999px;font-size:14px;padding:2px 9px;display:none}
+.pile.trash.armed .badge{display:block}
+</style>
+
+<style>
+/* budget and end */
+#budgetBox{position:absolute;right:30px;top:30px;width:300px;padding:12px 18px 12px;border-radius:16px;background:#1a1c20;border:1px solid #ffffff14}
+#budgetBox.valid{box-shadow:0 0 0 4px var(--gold)}
+.bwrap{display:flex;align-items:center;gap:18px}
+.coin{width:80px;height:80px;border-radius:50%;background:var(--gold);box-shadow:inset 0 0 0 7px #e8ad1c,inset 0 -6px 0 9px #d49b10,0 4px 0 #00000066;cursor:grab;display:flex;align-items:center;justify-content:center;color:#7a5600;flex:none;touch-action:none}
+.coin .ic{width:34px;height:34px;stroke-width:2.6}
+.coin:hover{transform:translateY(-3px) rotate(-6deg)}
+.coin.empty{filter:grayscale(1);opacity:.4;cursor:not-allowed}
+.bnum{font-family:"Saira Condensed",sans-serif;font-weight:800;font-size:84px;line-height:.9;color:var(--gold)}
+.blab{font-size:15px;color:#a7adb6;line-height:1.2}
+#budgetBox .hint{font-size:14.5px;color:#9aa1ab;margin-top:6px}
+#endBtn{position:absolute;right:30px;top:196px;width:300px;font-size:30px;font-family:"Saira Condensed",sans-serif;font-weight:800;font-style:italic;padding:12px;border-radius:14px}
+#discInfo{position:absolute;left:30px;top:250px;font-size:15px;color:#8a9099}
+#coinHint{position:absolute;left:50%;top:556px;transform:translateX(-50%);background:var(--gold);color:#241a00;font-weight:700;border-radius:999px;padding:6px 18px;font-size:17px;display:none;z-index:8}
+#stage.drag-coin #coinHint{display:block}
+#stage.dragging .dimmable:not(.valid){opacity:.32}
+#selBar{position:absolute;left:50%;top:552px;transform:translateX(-50%);background:#121417;border:2px solid #5b3fd0;border-radius:12px;padding:8px 14px;display:flex;gap:12px;align-items:center;z-index:9;font-size:17px}
+.dghost{position:absolute;pointer-events:none;transform-origin:0 0;opacity:.95;filter:drop-shadow(0 14px 18px #0008);z-index:45}
+</style>
+
+<style>
+/* overlays */
+.ov{position:absolute;inset:0;background:#0b0c0ecc;display:flex;align-items:center;justify-content:center;z-index:40}
+.panel{background:#f6f3ec;color:#1b1b1f;border-radius:18px;padding:26px 30px;max-width:1000px;width:calc(100% - 120px);max-height:820px;overflow:auto;box-shadow:0 20px 60px #000a}
+.panel h2{font-family:"Saira Condensed",sans-serif;font-weight:800;font-style:italic;font-size:46px;line-height:1;margin:0 0 6px}
+.panel h3{font-family:"Saira Condensed",sans-serif;font-weight:700;font-size:26px;margin:18px 0 6px}
+.panel .sub{color:#5d5850;font-size:17px;margin:0 0 14px}
+.panel .btn.ghost{color:#1b1b1f;border-color:#1b1b1f40}
+.prow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:#fff;margin:8px 0;border:1px solid #0000000f}
+.prow .sym{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff}
+.prow .sym .ic{width:24px;height:24px}
+.r-blocked .sym{background:var(--ok)}.r-contained .sym{background:var(--warn)}.r-through .sym{background:var(--red)}.r-false .sym{background:#fff;color:#7d7870;border:2px dashed #7d7870}.r-trap .sym{background:#2c2060}.r-info .sym{background:#6d665d}
+.prow .t{font-weight:700;font-size:18px}
+.prow .d{font-size:15px;color:#4a4540;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.prow .ty{display:inline-flex;align-items:center;gap:4px;font-weight:600}
+.prow .why{grid-column:2/4;font-size:15px;color:#3a3530;background:#f3efe6;border-radius:8px;padding:8px 10px}
+.whyb{justify-self:end;background:transparent;border:1px solid #0000002a;border-radius:8px;padding:4px 10px;font-size:14px;color:#3a3530}
+.res{font-weight:700;font-size:16px;white-space:nowrap}
+.mini{display:inline-flex;align-items:center;gap:4px;background:#f0ece3;border-left:5px solid var(--c);border-radius:5px;padding:1px 8px;font-size:14px;font-weight:600}
+.pfoot{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:12px}
+.menuPop{position:absolute;z-index:35;background:#121417;border:1px solid #ffffff2a;border-radius:12px;padding:6px;display:flex;flex-direction:column;min-width:210px;box-shadow:0 12px 30px #0009}
+.menuPop button{background:transparent;border:0;text-align:left;padding:10px 12px;border-radius:8px;font-size:16px;display:flex;justify-content:space-between;gap:10px}
+.menuPop button:hover:not(:disabled){background:#ffffff14}
+.menuPop button:disabled{opacity:.45;cursor:not-allowed}
+.menuPop small{font-size:13px;color:#8a9099;padding:0 12px 6px}
+#toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:#121417;border:1px solid #ffffff2a;border-radius:10px;padding:10px 18px;font-size:16px;z-index:60;display:none}
+.doc{background:#fff;border-radius:12px;overflow:hidden;border:1px solid #0000001a}
+.doc .wh{padding:10px 14px;font-weight:700;font-size:16px;display:flex;gap:8px;align-items:center}
+.doc .wb{padding:14px;font-size:19px;line-height:1.45;white-space:pre-line}
+.doc .wf{display:flex;justify-content:space-between;padding:10px 14px;border-top:1px solid #0000001a;font-weight:600}
+.rb table{border-collapse:collapse;width:100%;font-size:15px}
+.rb td,.rb th{border-bottom:1px solid #0000001a;padding:7px 8px;text-align:left;vertical-align:top}
+.rb th{font-size:13px;color:#6d665d}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
+.board div{background:#fff;border-radius:10px;padding:10px 12px;border-top:6px solid var(--c)}
+.board b{font-family:"Saira Condensed",sans-serif;font-size:34px;line-height:1;display:block}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.kpis div{background:#fff;border-radius:10px;padding:10px 12px;font-size:14px;color:#5d5850}
+.kpis b{display:block;font-family:"Saira Condensed",sans-serif;font-size:38px;color:#1b1b1f;line-height:1}
+.rep{max-width:1220px}
+.rep h2{font-size:56px}
+.rsum{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0 6px}
+.rsum .chip{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:12px;font-weight:700;font-size:19px;color:#fff}
+.rsum .chip .ic{width:22px;height:22px}
+.rsum .lv{display:flex;align-items:center;gap:2px;margin-left:auto;font-weight:700;font-size:20px}
+.rsum .lv .ic{width:30px;height:30px;color:var(--red)}.rsum .lv .ic.full{fill:var(--red)}.rsum .lv .ic.lost{color:#b9b3a8}
+.rnote{font-size:18px;color:#5d5850;margin:4px 0 4px}
+.rrow{display:grid;grid-template-columns:150px minmax(0,1fr) 250px 96px;gap:16px;align-items:center;background:#fff;border-radius:14px;padding:14px 16px;margin:10px 0;border:1px solid #0000000f}
+.rbadge{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:12px;padding:10px 6px;color:#fff;font-family:"Saira Condensed",sans-serif;font-weight:800;font-size:21px;line-height:1;text-align:center;min-height:92px}
+.rbadge .ic{width:36px;height:36px}
+.b-blocked{background:var(--ok)}.b-contained{background:var(--warn)}.b-through{background:var(--red)}.b-false{background:#fff;color:#6d665d;border:3px dashed #9a948a}.b-trap{background:#4a2fb0}.b-info{background:#6d665d}
+.rrow .t{font-size:23px;font-weight:700;line-height:1.15}
+.rrow .d{font-size:17px;color:#4a4540;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-top:4px}
+.rrow .ty{display:inline-flex;align-items:center;gap:5px;font-weight:700}
+.rrow .ty .ic{width:20px;height:20px}
+.rrow .res2{font-size:18px;font-weight:700;margin-top:6px}
+.meter{display:flex;flex-direction:column;gap:8px;font-size:14.5px;font-weight:700;color:#5d5850}
+.meter .bar{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.meter .bar span{width:104px;white-space:nowrap}
+.meter i{width:18px;height:18px;border-radius:5px;display:block}
+.meter .s i{background:var(--red)}.meter .p i{background:var(--ok)}.meter .p i.z{background:#e4dfd5}
+.rrow .whyb{font-size:17px;padding:8px 12px;justify-self:stretch;font-weight:600}
+.whybox[hidden]{display:none}
+.whybox{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;background:#f3efe6;border-radius:12px;padding:16px}
+.whybox h4{margin:0 0 8px;font-size:15px;color:#6d665d;font-weight:700}
+.whybox .doc .wb{font-size:18px}
+.whybox p,.whybox li{font-size:17px;line-height:1.4;margin:4px 0}
+.whybox ul{padding-left:20px;margin:6px 0}
+.whybox .on{color:var(--ok);font-weight:700}.whybox .off{color:#8a847a}
+.rrow .mini{font-size:15.5px;padding:2px 9px}
+.rfoot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:12px}
+.rfoot .btn{font-size:22px;padding:12px 28px}
+</style>
+
+<script>
+{
+/* ================= ICONS ================= */
+const IC={
+bug:'<path d="M9 9h6v7a3 3 0 0 1-6 0z"/><path d="M9 12H5M15 12h4M9 15.5H5.5M15 15.5h3.5M10 9V7.5a2 2 0 0 1 4 0V9M8 5.5l1.6 1.6M16 5.5l-1.6 1.6"/>',
+drift:'<path d="M4 7h10M18 7h2M16 5v4M4 17h4M12 17h8M10 15v4"/>',
+hourglass:'<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>',
+target:'<circle cx="11" cy="13" r="7.5"/><circle cx="11" cy="13" r="3.5"/><path d="M15 9l5-5M17 4h3v3"/>',
+loop:'<path d="M4.5 12a7.5 7.5 0 1 0 2.6-5.7"/><path d="M4 3.5v4h4"/>',
+box:'<path d="M4 7.5l8-4 8 4v9l-8 4-8-4z"/><path d="M4 7.5l8 4 8-4M12 11.5l-1.5 3 2.5 1.5-1 4"/>',
+stopwatch:'<circle cx="12" cy="14" r="7"/><path d="M12 10.5V14l2.5 1.5M10 3h4M12 3v4M18.5 6.5l1.5-1.5"/>',
+split:'<path d="M12 21v-7M12 14L6 6M12 14l6-8M4 9V5h4M20 9V5h-4"/>',
+question:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.1 1-1.1 1.9M12 16.5v.01"/>',
+corner:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="1.5"/>',
+recycle:'<path d="M19.5 10.5A7.5 7.5 0 0 0 6 7M4.5 13.5A7.5 7.5 0 0 0 18 17"/><path d="M5.5 3v4h4M18.5 21v-4h-4"/>',
+down:'<path d="M3 7l6 6 4-4 8 8M15 17h6v-6"/>',
+flag:'<path d="M5 21V4M5 4h12l-2.5 4.5L17 13H5"/>',
+habit:'<path d="M4 12a8 8 0 0 1 14-5.3M20 4v4h-4M20 12a8 8 0 0 1-14 5.3M4 20v-4h4"/>',
+map:'<path d="M3 6.5l6-2 6 2 6-2v13l-6 2-6-2-6 2z"/><path d="M9 4.5v13M15 6.5v13"/>',
+gauge:'<path d="M3.5 16.5a8.5 8.5 0 1 1 17 0"/><path d="M12 16.5l4.5-5.5"/><circle cx="12" cy="16.5" r="1"/>',
+pipe:'<path d="M8.5 3h7M10 3v13a2 2 0 0 0 4 0V3M10 10h4"/>',
+server:'<rect x="4" y="4" width="16" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="16" height="6.5" rx="1.5"/><path d="M8 7.25h.01M8 16.75h.01"/>',
+bolt:'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
+heart:'<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20z"/>',
+broken:'<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20z"/><path d="M12 7l-1.5 4 3 2-2 4"/>',
+shield:'<path d="M12 3l7.5 3v5.5c0 4.8-3.3 8-7.5 9.5-4.2-1.5-7.5-4.7-7.5-9.5V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+dshield:'<path d="M12 3l7.5 3v5.5c0 4.8-3.3 8-7.5 9.5-4.2-1.5-7.5-4.7-7.5-9.5V6z" stroke-dasharray="3 3"/>',
+alert:'<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.01"/>',
+trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H12"/>',
+book:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
+lock:'<rect x="5.5" y="11" width="13" height="9.5" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
+clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+mask:'<path d="M3.5 8c3.5-2.5 13.5-2.5 17 0 0 6.5-3.5 10-8.5 10S3.5 14.5 3.5 8z"/><path d="M8 11.5h2.5M13.5 11.5H16"/>',
+flagc:'<path d="M5 21V4M5 4h13v9H5"/><path d="M9 4v9M13 4v9M5 8.5h13" />',
+menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+coin:'<circle cx="12" cy="12" r="8"/><path d="M12 8v8"/>'
+};
+const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+
+/* ================= DATA (see the game design document) ================= */
+const AREAS={
+ TPS:{name:'Policy and strategy',short:'Policy & strategy',c:'#f5c400',icon:'flag'},
+ IH:{name:'Implementation and habit',short:'Implementation & habit',c:'#9b6cff',icon:'habit'},
+ TPL:{name:'Test planning',short:'Test planning',c:'#3d8bff',icon:'map'},
+ TMC:{name:'Monitoring and control',short:'Monitoring & control',c:'#ff8a1f',icon:'gauge'},
+ TDE:{name:'Design and execution',short:'Design & execution',c:'#ff4f9a',icon:'pipe'},
+ TEV:{name:'Test environment',short:'Test environment',c:'#14c2aa',icon:'server'}
+};
+const TYPES={
+ RK:{name:'Releasing with known bugs',icon:'bug',desc:'Something ships while known defects or failing checks are still open.',signs:'"Patch later", open crash bugs at release, rising bug counts nobody acts on'},
+ ED:{name:'Environment drift',icon:'drift',desc:'The test environment no longer matches what it should be, so test results can\'t be trusted.',signs:'Settings changed on a shared server, configs that differ from live'},
+ NR:{name:'Not ready to test',icon:'hourglass',desc:'Testing can\'t start or run properly: missing devices, data or setup.',signs:'Late hardware, stale test accounts, people missing'},
+ WF:{name:'Wrong focus',icon:'target',desc:'Testing effort goes to things that matter least, while the real risks go untested.',signs:'Many trivial bugs, nothing on payments or online play'},
+ RG:{name:'Regressions',icon:'loop',desc:'Something that worked, or was fixed, breaks again.',signs:'"Fixed" bugs closed without a test, old scripts, rushed hotfixes'},
+ BB:{name:'Bad builds',icon:'box',desc:'A build that doesn\'t work at all reaches testers or players.',signs:'Builds that won\'t start, testers losing a day'},
+ TP:{name:'Time pressure',icon:'stopwatch',desc:'Testing runs out of time because it was underestimated or nobody saw it falling behind.',signs:'Rule-of-thumb estimates, flat progress charts'},
+ NS:{name:'No shared approach',icon:'split',desc:'Teams test in different ways or assume someone else does it.',signs:'Arguments about what "done" means, gaps between teams'},
+ UR:{name:'Unclear requirements',icon:'question',desc:'Nobody can say what correct behaviour is, so it can\'t be tested properly.',signs:'Stories without acceptance criteria, features with no linked test'},
+ ME:{name:'Missed edge cases',icon:'corner',desc:'The normal case is tested, the limits and unusual cases are not.',signs:'"Up to 10" tested with 1 and 5, only flagship devices'},
+ NF:{name:'Problems that never get fixed',icon:'recycle',desc:'The same issue is raised again and again but nobody owns the fix.',signs:'The same item in every retro, open action tickets with no owner'},
+ MS:{name:'Losing management support',icon:'down',desc:'Management no longer sees what testing delivers and cuts it back.',signs:'"What do we get from QA?", outsourcing talk'}
+};
+const PRACTICE=[
+ {id:'p1',area:'TPS',title:'Set test goals with the business',line:'Testing aims at what the business cares about.',prot:['WF','NS','MS'],cost:2,ref:'TPS G1 · P1.1–P1.2 · pp. 28–29'},
+ {id:'p2',area:'TPS',title:'Agree a test strategy',line:'Every team knows which test levels exist and who owns them.',prot:['NS','RK'],cost:2,ref:'TPS G2 · P2.1–P2.2 · pp. 30–31'},
+ {id:'p3',area:'TPS',title:'Track goal-based indicators',line:'Measure what testing achieves, not how much it does.',prot:['MS'],cost:1,ref:'TPS G3 · P3.1–P3.2 · pp. 31–32',passive:'+1 budget at the start of each sprint while this card has 1+ pip.',passiveShort:'+1 budget at the start of each sprint while 1+ pip.'},
+ {id:'p4',area:'IH',title:'Version-control test assets',line:'Scripts, test cases and configs are versioned with every build.',prot:['RG','ED'],cost:2,ref:'IH G3 · P3.1–P3.3 · pp. 70–71'},
+ {id:'p5',area:'TPL',title:'Run a risk workshop',line:'List what could go wrong and rank it by impact.',prot:['ME','WF'],cost:2,ref:'TPL G1 · P1.1–P1.2 · pp. 34–35'},
+ {id:'p6',area:'TPL',title:'Define the test approach',line:'What gets tested how, when testing starts and when it is done.',prot:['UR','BB','RK','WF','NS'],cost:3,ref:'TPL G2 · P2.1–P2.4 · pp. 35–37'},
+ {id:'p7',area:'TPL',title:'Estimate from test tasks',line:'Size testing from its real tasks, not a rule of thumb.',prot:['TP'],cost:1,ref:'TPL G3 · P3.1–P3.2 · pp. 38–39'},
+ {id:'p8',area:'TPL',title:'Write the test plan',line:'Schedule, people and test project risks in one plan.',prot:['TP','NR'],cost:2,ref:'TPL G4 · P4.1–P4.5 · pp. 40–41'},
+ {id:'p9',area:'TMC',title:'Daily progress check',line:'Compare planned and done every day.',prot:['TP','NF'],cost:2,ref:'TMC G1 · P1.1–P1.5 · pp. 45–47'},
+ {id:'p10',area:'TMC',title:'Watch product quality',line:'Track bugs, risks and exit criteria up to release.',prot:['RK','WF'],cost:2,ref:'TMC G2 · P2.1–P2.6 · pp. 47–49'},
+ {id:'p11',area:'TMC',title:'Drive actions to closure',line:'Every problem raised gets an owner and is followed until it is solved.',prot:['NF'],cost:1,ref:'TMC G3 · P3.1–P3.3 · pp. 50–51'},
+ {id:'p12',area:'TDE',title:'Design tests from the requirements',line:'Review stories, use design techniques, link every test to a requirement.',prot:['UR','ME'],cost:2,ref:'TDE G1 · P1.1–P1.5 · pp. 53–55'},
+ {id:'p13',area:'TDE',title:'Build scripts and a smoke test',line:'Turn test cases into scripts and a quick check for every build.',prot:['RG','BB'],cost:2,ref:'TDE G2 · P2.1–P2.4 · pp. 55–56'},
+ {id:'p14',area:'TDE',title:'Run tests and log incidents',line:'Run the tests on schedule and report every failure.',prot:['BB','RK'],cost:2,ref:'TDE G3 · P3.1–P3.4 · pp. 57–58'},
+ {id:'p15',area:'TDE',title:'Retest before closing',line:'A bug is closed only after a test confirms the fix.',prot:['RG','RK'],cost:2,ref:'TDE G4 · P4.1–P4.3 · pp. 58–59'},
+ {id:'p16',area:'TEV',title:'Spec the test environment',line:'Write down exactly what the environment and test data need.',prot:['ED','NR'],cost:2,ref:'TEV G1 · P1.1–P1.3 · pp. 61–62'},
+ {id:'p17',area:'TEV',title:'Check the environment before testing',line:'A smoke test of the environment before testing starts.',prot:['ED','NR'],cost:1,ref:'TEV G2 · P2.1–P2.4 · pp. 62–63'},
+ {id:'p18',area:'TEV',title:'Manage the shared environment',line:'Book it, announce changes, keep test data fresh, log problems.',prot:['ED','NR'],cost:2,ref:'TEV G3 · P3.1–P3.4 · pp. 64–65'}
+];
+const ACTIVE=[
+ {id:'a1',area:'IH',title:'Train the team',eff:'+1 pip to every card of one area.',tgt:'area',cost:2,ref:'IH P2.2 · p. 69',how:'Drop on any table card of that area.'},
+ {id:'a2',area:'IH',title:'Write the process down',eff:'This sprint, reinforcing cards of one area costs 0.',tgt:'area',cost:1,ref:'IH P2.1 · p. 68',how:'Drop on any table card of that area.'},
+ {id:'a3',area:'IH',title:'Appoint a test process owner',eff:'Cards of one area skip their next pip loss.',tgt:'area',cost:1,ref:'IH P1.3 · p. 68',how:'Drop on any table card of that area.'},
+ {id:'a4',area:'IH',title:'Monitor implementation',eff:'Cards at 0 pips don\'t fade this sprint.',tgt:'table',cost:1,ref:'IH P2.4 · p. 69',how:'Drop anywhere on the table.'},
+ {id:'a5',area:'IH',title:'Management backs testing',eff:'+2 budget this sprint.',tgt:'budget',cost:0,ref:'IH P1.4 · p. 68',how:'Drop on the budget.'},
+ {id:'a6',area:'TPS',title:'Share the test policy',eff:'+1 pip to up to 3 cards from different areas.',tgt:'pick3',cost:2,ref:'TPS P1.3 · p. 29',how:'Drop on a table card, then pick up to 2 more.'},
+ {id:'a7',area:'TPL',title:'Re-plan with the team',eff:'+1 sprint on a warning\'s countdown.',tgt:'warning',cost:1,ref:'TPL G5 · P5.1–P5.2 · p. 42',how:'Drop on a warning.'},
+ {id:'a8',area:'TPL',title:'Accept a known risk',eff:'When this threat strikes, it can at most be Contained.',tgt:'warning',cost:1,ref:'TPL P2.1 · p. 35',how:'Drop on a warning.'}
+];
+const TRAPS=[
+ {id:'t1',area:'TPL',title:'Get the test plan signed',line:'Management signs off on the test plan.',prot:['NS'],cost:1,lesson:'A signature shows agreement, not that anyone follows the plan.'},
+ {id:'t2',area:'TMC',title:'Show the dashboard to the bosses',line:'Management sees the test dashboard every week.',prot:['NF'],cost:1,lesson:'Seeing a problem is not fixing it: someone must own the action.'},
+ {id:'t3',area:'TDE',title:'AI tool: 2,000 more tests',line:'An AI tool generates 2,000 extra UI tests.',prot:['ME'],cost:2,lesson:'More tests are not more coverage: edge cases come from test design.'},
+ {id:'t4',area:'TPS',title:'Count the test cases we run',line:'Report how many test cases run every sprint.',prot:['MS'],cost:1,lesson:'Counting activity shows effort, not what testing achieves.'}
+];
+const THREATS=[
+ {id:1,title:'The fixed bug is back',kind:'Ticket',src:'RSH-412 · Closed',body:'"Car flips on the Harbor Loop jump."\nClosed by the developer: "fixed in 2.3.1".\nNo test run is linked to the fix.',types:['RG'],str:1,freq:3,season:1},
+ {id:2,title:'Broken build reaches QA',kind:'Chat',src:'#qa',body:'"Lost the whole morning. Today\'s build crashes before the garage screen."',types:['BB'],str:1,freq:3,season:1},
+ {id:3,title:'Vague story ships untested',kind:'Story',src:'RSH-530 · In testing',body:'"Make drifting feel better."\nAcceptance criteria: none.',types:['UR'],str:1,freq:3,season:1},
+ {id:4,title:'Testing quietly falls behind',kind:'Dashboard',src:'Night City track',body:'Burn-up chart for the new Night City track: flat for six days.\nNo comments in the thread.',types:['TP'],str:1,freq:3,season:1},
+ {id:5,title:'Testing on the wrong setup',kind:'Chat',src:'#art-team',body:'"Put the shared test server in graphics debug mode for our trailer captures, back next week!"',types:['ED'],str:1,freq:2,season:1},
+ {id:6,title:'Stale test data',kind:'Chat',src:'#qa',body:'"All test accounts still have last season\'s cars, so nobody can test the new season pass rewards."',types:['NR'],str:1,freq:2,season:1},
+ {id:7,title:'Crash on older graphics cards',kind:'Report',src:'Playtest · week 31',body:'Stutter and one crash on 5-year-old graphics cards.\nTest hardware list: current cards only.',types:['ME'],str:2,freq:3,season:2},
+ {id:8,title:'Ghost laps corrupt at the limit',kind:'Story',src:'RSH-588 · Ready',body:'"Players can save up to 10 ghost laps per track."\nLinked tests: 1 ghost, 5 ghosts.',types:['ME','UR'],str:2,freq:3,season:2},
+ {id:9,title:'Hotfix skips testing',kind:'Chat',src:'#release',body:'Producer: "Push the tyre-wear hotfix to live tonight. No time for a test pass."',types:['RG','BB'],str:2,freq:3,season:2},
+ {id:10,title:'Shipped with open crashes',kind:'Notes',src:'Release checklist 2.4',body:'Open crash bugs: 3, all marked "patch later".\nRelease date: unchanged.',types:['RK'],str:2,freq:3,season:2},
+ {id:11,title:'Rushed estimate',kind:'Email',src:'From: lead developer',body:'"Testing is 20% of dev time, as always."\nSplit-screen mode adds four new controller and network setups.',types:['TP'],str:2,freq:3,season:2},
+ {id:12,title:'A feature nobody tested',kind:'Notes',src:'Patch notes 2.5 · draft',body:'New: photo mode.\nNo test case links to it.',types:['RK','UR'],str:2,freq:2,season:2},
+ {id:13,title:'Bug spike ignored',kind:'Dashboard',src:'Bug tracker',body:'New bugs per week: 20 → 55 since the physics update.\nNobody has raised it.',types:['RK'],str:2,freq:2,season:2},
+ {id:14,title:'The same problem every sprint',kind:'Notes',src:'Retro, sprint review',body:'"Staging down during test week."\nThird retro in a row. The action item has no owner.',types:['NF'],str:2,freq:2,season:2},
+ {id:15,title:'Devkits arrive too late',kind:'Email',src:'From: IT',body:'"The new console devkits ship the day before the certification test pass."',types:['NR'],str:2,freq:2,season:2},
+ {id:16,title:'Old scripts run on the new build',kind:'Log',src:'automation-nightly',body:'suite v2.3 → build 2.4\n212 failed / 1,140 run',types:['RG','ED'],str:1,freq:1,season:2},
+ {id:17,title:'Every team tests differently',kind:'Chat',src:'#release',body:'The track team and the car team argue whether "done" includes testing on console.',types:['NS'],str:2,freq:2,season:3},
+ {id:18,title:'Team halved mid-season',kind:'Email',src:'From: studio manager',body:'"Two testers move to the next project on Monday."\nThe test plan still lists four.',types:['TP','NR'],str:2,freq:1,season:3},
+ {id:19,title:'Management loses faith',kind:'Notes',src:'All-hands',body:'CEO: "What do we actually get from QA? Maybe we outsource it."',types:['MS'],str:2,freq:1,season:3},
+ {id:20,title:'Car skin charged twice',kind:'Email',src:'From: payment provider',body:'"We are shortening our payment timeout to 10 seconds."\nThe car-skin store has no tests for slow payments.',types:['RK','ME'],str:3,freq:3,season:3},
+ {id:21,title:'Risk accepted by nobody',kind:'Notes',src:'Go/no-go 2.6',body:'"16-player online races: not tested, no load environment."\nDecision: GO.',types:['WF','RK'],str:3,freq:2,season:3},
+ {id:22,title:'The green check that lied',kind:'Log',src:'env-check 07:00',body:'staging: ALL GREEN\nmatchmaking config: staging v12 / live v14',types:['ED','NR'],str:3,freq:2,season:3},
+ {id:23,title:'Testing aims at the wrong things',kind:'Dashboard',src:'Bug tracker',body:'400 bugs on decal clipping.\n0 on the in-game store or online races.',types:['WF'],str:3,freq:1,season:3},
+ {id:24,title:'Nobody owns the release',kind:'Chat',src:'#release',body:'Three teams each thought another team would run the final regression.',types:['NS','NF'],str:3,freq:1,season:3}
+];
+const FALSES=[
+ {id:'f1',title:'Crashes from a modded client',kind:'Report',src:'Crash reports',body:'Crash reports spike after the weekend.\nEvery log lists "UnofficialLiveryPack v2" as loaded.',str:2,why:'Only players running an unofficial mod were affected.'},
+ {id:'f2',title:'"Canyon Pass is impossible!"',kind:'Forum',src:'Community forum',body:'40 angry replies about how hard the Canyon Pass track is.\nNo bug is described.',str:1,why:'A design opinion, not a defect.'},
+ {id:'f3',title:'Typo in the debug menu',kind:'Ticket',src:'RSH-777 · New',body:'Typo "Tyre presure" in the developer debug menu.',str:1,why:'Players never see the developer debug menu.'}
+];
+const DEF={};[...PRACTICE.map(d=>({...d,k:'practice'})),...ACTIVE.map(d=>({...d,k:'active'})),...TRAPS.map(d=>({...d,k:'trap'}))].forEach(d=>DEF[d.id]=d);
+const TH={};THREATS.forEach(t=>TH[t.id]=t);const FA={};FALSES.forEach(f=>FA[f.id]=f);
+
+/* ================= RNG ================= */
+const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+let rnd=Math.random;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ================= STATE ================= */
+let S=null, undoStack=[], ui={pin:null,menu:null,sel:null,phase:'menu',report:null,timer:null,anim:{}};
+const stage=document.getElementById('stage');
+const season=()=>Math.floor((S.sprint-1)/4)+1;
+const bonus=()=>Math.floor((season()-1)/3);
+const isFinale=()=>season()>=2&&S.sprint%4===0;
+const card=uid=>DEF[S.cards[uid]];
+
+function newRun(mode){
+ rnd=mode==='demo'?mulberry(20261221):mulberry((Date.now()^Math.floor(Math.random()*1e9))>>>0);
+ S={mode,sprint:1,lives:3,budget:5,carry:0,damage:0,disc:2,cards:{},deck:[],discard:[],removed:[],hand:[],slots:Array(8).fill(null),desk:[],wseq:0,last:{},owner:{},free:{},monitor:false,pending:[],stats:{blocked:0,contained:0,through:0,fa:0,habits:0,traps:0,survived:0},over:false};
+ let u=0;const ids=[];PRACTICE.forEach(d=>{ids.push(d.id,d.id)});ACTIVE.forEach(d=>ids.push(d.id));TRAPS.forEach(d=>ids.push(d.id));
+ ids.forEach(id=>{const uid='c'+(u++);S.cards[uid]=id;S.deck.push(uid)});shuffle(S.deck);
+ ui={pin:null,menu:null,sel:null,phase:'play',report:null,timer:null,anim:{}};undoStack=[];
+ startSprint(true);
+}
+
+function startSprint(first){
+ if(!first){
+  S.slots.forEach(c=>{if(!c)return;const a=DEF[S.cards[c.uid]].area;if(c.habit){c.rein=false;c.skip=false;return}
+   if(c.played<S.sprint){if(c.skip)c.skip=false;else if(!S.owner[a])c.pips=Math.max(0,c.pips-1)}c.rein=false});
+  S.owner={};
+ }
+ const passive=S.slots.filter(c=>c&&DEF[S.cards[c.uid]].passive&&(c.habit||c.pips>=1)).length;
+ S.budget=Math.max(0,5+(first?0:S.carry)+passive-S.damage);S.lastPassive=passive;S.lastDamage=S.damage;S.damage=0;
+ S.disc=2;S.monitor=false;S.free={};S.pending=[];S.newCards=[];S.dupCount=0;
+ refill();
+ addWarnings();
+ undoStack=[];ui.pin=null;ui.menu=null;ui.sel=null;ui.anim={};
+ render();
+ if(S.dupCount)toast(`${S.dupCount} duplicate card${S.dupCount>1?'s':''} discarded and replaced`);
+}
+
+function drawOne(){if(!S.deck.length){if(!S.discard.length)return null;S.deck=shuffle(S.discard);S.discard=[]}return S.deck.pop()}
+function isDup(uid){const id=S.cards[uid];return S.slots.some(c=>c&&S.cards[c.uid]===id)||S.hand.some(h=>S.cards[h]===id)}
+function refill(){let guard=0;while(S.hand.length<6&&guard++<200){const u=drawOne();if(u===null)break;if(isDup(u)){S.discard.push(u);S.dupCount++;continue}S.hand.push(u);S.newCards.push(u)}}
+
+function addWarnings(){
+ const s=season();let n;
+ if(s===1)n=S.sprint===1?1:(rnd()<.5?1:2);else if(s===2)n=2;else if(s===3)n=rnd()<.5?2:3;else n=3+Math.floor((s-4)/2);
+ const p1=s===1?0:s===2?1/3:s===3?.4:.5;
+ for(let i=0;i<n;i++){
+  const cd=rnd()<p1?1:2;
+  if(s>=2&&rnd()<1/12){const f=FALSES[Math.floor(rnd()*FALSES.length)];S.desk.push({wid:++S.wseq,fa:f.id,cd,str:f.str+bonus(),acc:false});continue}
+  const t=pickThreat();if(!t)continue;S.desk.push({wid:++S.wseq,tid:t.id,cd,str:t.str+bonus(),acc:false});
+ }
+}
+function pickThreat(){
+ const s=season();const onDesk=new Set(S.desk.map(w=>w.tid));
+ let pool=THREATS.filter(t=>t.season<=s&&!onDesk.has(t.id)&&!(S.last[t.id]!==undefined&&S.sprint-S.last[t.id]<=3));
+ if(!pool.length)pool=THREATS.filter(t=>t.season<=s&&!onDesk.has(t.id));
+ if(!pool.length)return null;
+ const w=pool.map(t=>t.freq*(s<=2&&t.str===1?2:1));const tot=w.reduce((a,b)=>a+b,0);let r=rnd()*tot;
+ for(let i=0;i<pool.length;i++){r-=w[i];if(r<=0)return pool[i]}return pool[pool.length-1];
+}
+
+/* ================= RULE HELPERS ================= */
+const counted=c=>c.habit?3:Math.max(1,c.pips);
+const freeSlot=()=>S.slots.findIndex(x=>!x);
+function reinCost(c){const d=DEF[S.cards[c.uid]];if(S.free[d.area])return 0;return c.pips===2?2:1}
+function canRein(c){if(!c||c.habit)return 'Already a Habit';if(c.rein)return 'Already reinforced this sprint';if(S.budget<reinCost(c))return 'Not enough budget';return ''}
+function addPip(c,list){if(c.habit)return;c.pips=Math.min(3,c.pips+1);if(c.pips===3){c.habit=true;S.stats.habits++;list&&list.push(c.uid)}}
+function snap(){undoStack.push(JSON.stringify(S));if(undoStack.length>40)undoStack.shift()}
+function undo(){if(!undoStack.length)return;S=JSON.parse(undoStack.pop());ui.pin=null;ui.menu=null;ui.sel=null;render()}
+
+/* ================= ACTIONS ================= */
+function playToSlot(uid,slot){
+ const d=card(uid);if(S.slots[slot])return false;if(S.budget<d.cost){toast('Not enough budget');shakeBudget();return false}
+ snap();S.budget-=d.cost;S.hand=S.hand.filter(h=>h!==uid);S.slots[slot]={uid,pips:1,habit:false,rein:false,skip:false,played:S.sprint};
+ ui.pin=null;ui.anim={pop:[uid]};render();return true;
+}
+function reinforce(slot){
+ const c=S.slots[slot];const why=canRein(c);if(why){toast(why);return false}
+ snap();S.budget-=reinCost(c);const hab=[];addPip(c,hab);c.rein=true;c.skip=true;
+ ui.anim={pop:[c.uid]};render();if(hab.length)toast('New Habit: '+card(c.uid).title);return true;
+}
+function applyActive(uid,target){
+ const d=card(uid);if(S.budget<d.cost){toast('Not enough budget');shakeBudget();return false}
+ if(d.tgt==='pick3'){ui.sel={uid,picked:[target.slot]};ui.pin=null;render();return true}
+ snap();S.budget-=d.cost;S.hand=S.hand.filter(h=>h!==uid);S.discard.push(uid);const pop=[];
+ if(d.id==='a1'){const a=card(S.slots[target.slot].uid).area;S.slots.forEach(c=>{if(c&&card(c.uid).area===a&&!c.habit){addPip(c);pop.push(c.uid)}});toast(`Train the team: +1 pip to ${AREAS[a].name}`)}
+ if(d.id==='a2'){const a=card(S.slots[target.slot].uid).area;S.free[a]=true;toast(`Reinforcing ${AREAS[a].name} cards costs 0 this sprint`)}
+ if(d.id==='a3'){const a=card(S.slots[target.slot].uid).area;S.owner[a]=true;toast(`${AREAS[a].name} cards skip their next pip loss`)}
+ if(d.id==='a4'){S.monitor=true;toast('Cards at 0 pips won\'t fade this sprint')}
+ if(d.id==='a5'){S.budget+=2;toast('+2 budget this sprint')}
+ if(d.id==='a7'){const w=S.desk.find(x=>x.wid===target.wid);w.cd++;toast('Countdown +1 sprint')}
+ if(d.id==='a8'){const w=S.desk.find(x=>x.wid===target.wid);w.acc=true;toast('Risk accepted: at most Contained')}
+ ui.pin=null;ui.anim={pop};render();return true;
+}
+function finishSelect(){
+ const sel=ui.sel;const d=card(sel.uid);if(S.budget<d.cost){toast('Not enough budget');return}
+ snap();S.budget-=d.cost;S.hand=S.hand.filter(h=>h!==sel.uid);S.discard.push(sel.uid);const pop=[];
+ sel.picked.forEach(i=>{const c=S.slots[i];if(c&&!c.habit){addPip(c);pop.push(c.uid)}});
+ ui.sel=null;ui.anim={pop};render();toast(`+1 pip to ${pop.length} card${pop.length===1?'':'s'}`);
+}
+function discardHand(uid){
+ if(S.disc<=0){toast('No discards left this sprint');return false}
+ const d=card(uid);S.hand=S.hand.filter(h=>h!==uid);S.disc--;
+ if(d.k==='trap'){S.removed.push(uid);S.pending.push({kind:'trap',how:'discarded',id:d.id});S.stats.traps++}else S.discard.push(uid);
+ S.newCards=[];S.dupCount=0;refill();undoStack=[];ui.pin=null;render();
+ if(S.dupCount)toast('Duplicate discarded and replaced');return true;
+}
+function removeFromTable(slot){
+ const c=S.slots[slot];const d=card(c.uid);
+ if(d.k==='trap'){S.slots[slot]=null;S.removed.push(c.uid);S.stats.traps++;undoStack=[];ui.menu=null;render();trapPopup(d);return}
+ snap();S.slots[slot]=null;S.discard.push(c.uid);ui.menu=null;render();
+}
+
+/* ================= END OF SPRINT ================= */
+function askEnd(){
+ const left=[];if(S.budget>=3)left.push(`${S.budget} coins left (only 2 carry over)`);if(S.disc===2)left.push('2 discards unused');
+ if(!left.length)return doEnd();
+ modal(`<h2>End the sprint?</h2><p class="sub">You still have:</p><ul style="font-size:19px;margin:0 0 6px">${left.map(x=>`<li>${x}</li>`).join('')}</ul>`,[{t:'Keep playing',c:'ghost'},{t:'End sprint',c:'red',f:doEnd}]);
+}
+function doEnd(){
+ closeModal();ui.pin=null;ui.menu=null;ui.sel=null;
+ S.carry=Math.min(2,S.budget);
+ const rows=[],strike=[],block=[],fade=[],hab=[];
+ const strikes=S.desk.filter(w=>w.cd<=1);S.desk.forEach(w=>{if(w.cd>1)w.cd--});
+ strikes.forEach(w=>strike.push(w.wid));
+ for(const w of strikes){
+  if(w.fa){const f=FA[w.fa];rows.push({kind:'false',title:f.title,why:f.why,f,str:w.str});S.stats.fa++;continue}
+  const t=TH[w.tid];S.last[t.id]=S.sprint;
+  const match=S.slots.map((c,i)=>({c,i})).filter(o=>o.c&&card(o.c.uid).k==='practice'&&card(o.c.uid).prot.some(p=>t.types.includes(p)));
+  const total=match.reduce((a,o)=>a+counted(o.c),0);const row={kind:'threat',t,str:w.str,total,acc:w.acc,contrib:match.map(o=>({uid:o.c.uid,v:counted(o.c)}))};
+  if(total>=w.str){row.res='blocked';row.by=match.map(o=>o.c.uid);match.forEach(o=>{addPip(o.c,hab);block.push(o.c.uid)});S.stats.blocked++}
+  else if(total>0||w.acc){row.res='contained';row.dmg=w.str-total;S.damage+=row.dmg;row.by=match.map(o=>o.c.uid);S.stats.contained++}
+  else{row.res='through';S.lives--;S.stats.through++;
+   S.slots.forEach((c,i)=>{if(!c)return;const d=card(c.uid);if(d.k==='trap'&&d.prot.some(p=>t.types.includes(p))){fade.push(c.uid);S.pending.push({kind:'trap',how:'exposed',id:d.id,uid:c.uid,slot:i})}})}
+  rows.push(row);
+ }
+ if(isFinale()){
+  const sums={};S.slots.forEach(c=>{if(!c)return;const d=card(c.uid);if(d.k!=='practice')return;sums[d.area]=(sums[d.area]||0)+counted(c)});
+  const ok=Object.keys(sums).filter(a=>sums[a]>=2);const total=ok.length;const row={kind:'finale',total,areas:ok,str:3,sums};
+  if(total>=3){row.res='blocked';S.slots.forEach(c=>{if(c&&card(c.uid).k==='practice'&&ok.includes(card(c.uid).area)){addPip(c,hab);block.push(c.uid)}});S.stats.blocked++}
+  else if(total>0){row.res='contained';row.dmg=3-total;S.damage+=row.dmg;S.stats.contained++}
+  else{row.res='through';S.lives--;S.stats.through++}
+  rows.push(row);
+ }
+ const faded=[];
+ if(!S.monitor)S.slots.forEach((c,i)=>{if(c&&!c.habit&&c.pips===0&&!fade.includes(c.uid)){fade.push(c.uid);const d=card(c.uid);if(d.k==='trap')S.pending.push({kind:'trap',how:'faded',id:d.id,uid:c.uid,slot:i});else faded.push(c.uid)}});
+ S.pending.filter(p=>p.how!=='discarded'||true).forEach(p=>rows.push(p));
+ if(S.lives<=0){S.over=true}else S.stats.survived=S.sprint;
+ ui.report={rows,faded,hab,sprint:S.sprint,finale:isFinale()};
+ ui.anim={strike,block,fade};ui.phase='resolving';render();
+ clearTimeout(ui.timer);ui.timer=setTimeout(commit,matchMedia('(prefers-reduced-motion: reduce)').matches?50:1700);
+}
+function commit(){
+ if(ui.phase!=='resolving')return;clearTimeout(ui.timer);
+ const fade=ui.anim.fade||[];
+ S.desk=S.desk.filter(w=>!(ui.anim.strike||[]).includes(w.wid));
+ S.slots=S.slots.map(c=>{if(c&&fade.includes(c.uid)){const d=card(c.uid);if(d.k==='trap'){S.removed.push(c.uid);S.stats.traps++}else S.discard.push(c.uid);return null}return c});
+ ui.anim={};ui.phase='report';render();
+}
+function nextSprint(){if(S.over){ui.phase='over';render();return}S.sprint++;ui.phase='play';ui.report=null;startSprint(false)}
+
+/* ================= RENDER ================= */
+function cardHTML(uid,opt={}){
+ const d=typeof uid==='string'&&DEF[uid]?DEF[uid]:card(uid);const a=AREAS[d.area];const c=opt.c;
+ const pips=c?c.pips:0,habit=c&&c.habit;const big=opt.big?' big':'';
+ const risk=c&&!habit&&c.pips===0&&!S?.monitor;
+ let mid='';
+ if(d.k==='active'){mid=`<div class="eff">${d.eff}</div>${opt.big?`<div class="line">${d.how}</div>`:''}${opt.big&&d.id==='a8'?'<div class="tipbox"><b>Contained</b> means the threat gets through only partly: no life is lost, but next sprint\'s budget drops by its strength minus your protection.</div>':''}`}
+ else{mid=`<div class="line">${d.line}</div><div class="prot"><div class="plabel">Protects against</div>${d.prot.map(p=>`<div class="pt">${icon(TYPES[p].icon)}${TYPES[p].name}</div>`).join('')}</div>${d.passive?`<div class="pas">Passive: ${opt.big?d.passive:d.passiveShort}</div>`:''}`}
+ const tip=c&&c.skip&&!habit?'Reinforced: won\'t lose a pip this sprint':'';
+ const bot=d.k==='active'?'':`<div class="pips" ${tip?`data-tip="${tip}"`:''}>${[0,1,2].map(i=>`<i class="${i<pips||habit?'on':''}"></i>`).join('')}${habit?`<span class="hab">${icon('lock')}</span>`:''}</div>${risk?'<div class="rtag">fades this sprint</div>':''}`;
+ const ref=opt.big&&opt.ref&&d.ref?`<div class="ref">TMMi ${d.ref}</div>`:'';
+ return `<div class="card k-${d.k}${big}${habit?' habit':''}${risk?' risk':''}${tip?' rein':''}" style="--c:${a.c}">
+ <div class="ctop">${d.k==='active'?`<span class="act">${icon('bolt')}Active</span>`:''}<span class="cost">${d.cost}</span></div>
+ <div class="ttl">${d.title}</div>${mid}${ref}<div class="bot">${bot}<div class="strip">${icon(a.icon)}${opt.big?a.name:a.short}</div></div>${opt.stamp?'<div class="stamp">TRAP</div>':''}</div>`;
+}
+function warnHTML(w){
+ const doc=w.fa?FA[w.fa]:TH[w.tid];
+ const cdT=w.cd<=1?'Strikes this sprint':w.cd===2?'Strikes next sprint':`In ${w.cd} sprints`;
+ const marks=w.str<=4?Array.from({length:w.str},()=>'<i></i>').join(''):`<i></i>${w.str}`;
+ return `<div class="warn dimmable kind-${doc.kind}${(ui.anim.strike||[]).includes(w.wid)?' strike':''}" data-warn="${w.wid}" data-drop="warning">
+ <div class="wh">${doc.kind}<span class="src">· ${doc.src}</span></div><div class="wb">${doc.body.replace(/\n/g,' ')}</div>
+ <div class="wf"><span class="str" title="Strength ${w.str}">${marks}</span><span class="cd${w.cd<=1?' now':''}">${icon('clock')}${cdT}</span></div>${w.acc?'<span class="acc">Risk accepted</span>':''}</div>`;
+}
+function render(){
+ clearMenu();
+ if(ui.phase==='menu'){stage.innerHTML=menuHTML();bindMenu();return}
+ if(ui.phase==='over'){stage.innerHTML=overHTML();stage.querySelector('#toMenu').onclick=()=>{ui.phase='menu';render()};return}
+ const s=season(),inS=(S.sprint-1)%4+1;
+ const hearts=[0,1,2].map(i=>i<S.lives?icon('heart','full'):icon('broken','lost')).join('')+`<span class="lc">${Math.max(0,S.lives)}/3</span>`;
+ stage.innerHTML=`
+ <div id="top"><span class="logo">TESTING <span>RUSH</span></span>${S.mode==='demo'?'<span class="demo">Demo</span>':''}
+  <span class="stat">Season <b>${s}</b> · sprint <b>${inS}</b>/4</span>${isFinale()?'<span class="finale">Season finale this sprint: Big update day</span>':''}
+  <span class="sp"></span><span class="stat lives" title="Lives">${hearts}</span>
+  <button class="tb" id="rbBtn">${icon('book')}Rulebook</button><button class="tb" id="undoBtn" ${undoStack.length&&ui.phase==='play'?'':'disabled'}>${icon('undo')}Undo</button><button class="tb" id="quitBtn">${icon('menu')}Menu</button></div>
+ <div class="zone" id="desk"><span class="ztag">WARNINGS</span><div class="row">${S.desk.length?S.desk.map(warnHTML).join(''):'<span class="empty">No warnings on the desk.</span>'}</div></div>
+ <div class="zone dimmable" id="table" data-drop="table"><span class="ztag">TABLE</span><div id="slots">${S.slots.map((c,i)=>`<div class="slot dimmable" data-slot="${i}" data-drop="slot">${c?`<div class="tcard dimmable${(ui.anim.pop||[]).includes(c.uid)?' pop':''}${(ui.anim.block||[]).includes(c.uid)?' shield pop':''}${(ui.anim.fade||[]).includes(c.uid)?' fading':''}${ui.sel&&ui.sel.picked.includes(i)?' valid':''}" data-tslot="${i}" data-drop="tcard">${cardHTML(c.uid,{c})}</div>`:''}</div>`).join('')}</div></div>
+ <div class="zone" id="handZone">
+  <div id="piles"><div class="pile deck"><b>${S.deck.length}</b>Deck</div><div class="pile trash dimmable" id="trash" data-drop="trash"><span class="badge">${S.disc} left</span>${icon('trash')}<span class="dc" style="text-align:center"><b>${S.discard.length}</b><br>Discard</span></div></div>
+  <div id="discInfo">Discards left this sprint: <b style="color:var(--ink)">${S.disc}</b> of 2</div>
+  <div id="hand">${handHTML()}</div>
+  <div id="budgetBox" class="dimmable" data-drop="budget"><div class="bwrap"><div class="coin${S.budget>0?'':' empty'}" data-coin="1" title="Drag onto a table card to reinforce">${icon('coin')}</div><div><div class="bnum">${S.budget}</div><div class="blab">budget</div></div></div><div class="hint">Drag the coin onto a table card to reinforce it.</div></div>
+  <button class="btn red" id="endBtn" ${ui.phase!=='play'||ui.sel?'disabled':''}>END SPRINT</button>
+ </div>
+ <div id="coinHint">Drop on a card to add 1 pip</div>
+ ${ui.sel?`<div id="selBar">Share the test policy: pick up to 3 cards from different areas (${ui.sel.picked.length}/3) <button class="btn" id="selOk">Apply · ${card(ui.sel.uid).cost}</button><button class="btn ghost" id="selNo">Cancel</button></div>`:''}
+ <div id="toast"></div>`;
+ S.newCards=[];
+ bindPlay();fitCards(stage);
+ if(ui.phase==='report')showReport();
+ if(ui.phase==='resolving'){stage.addEventListener('pointerdown',skipAnim,{once:true})}
+}
+function fitCards(root){root.querySelectorAll('.card:not(.big)').forEach(c=>{c.classList.remove('fit1','fit2');if(c.scrollHeight>c.clientHeight+1){c.classList.add('fit1');if(c.scrollHeight>c.clientHeight+1)c.classList.add('fit2')}})}
+function skipAnim(){if(ui.phase==='resolving')commit()}
+function handHTML(){
+ const n=S.hand.length,sp=Math.min(152,n>1?760/(n-1):0),x0=775-((n-1)*sp)/2-93;
+ return S.hand.map((u,i)=>{const r=(i-(n-1)/2)*2.5,dy=Math.abs(i-(n-1)/2)*4;
+  return `<div class="hc dimmable${ui.pin===u?' pin':''}${S.newCards.includes(u)?' new':''}" data-hand="${u}" style="left:${x0+i*sp}px;transform:translateY(${dy}px) rotate(${r}deg)">${cardHTML(u)}</div>`}).join('');
+}
+
+/* ================= MENU / OVER ================= */
+function menuHTML(){return `<div class="menu"><div class="l">
+ <h1>TESTING<br><span>RUSH</span></h1>
+ <p>You are the test lead of <i>Rush 2</i>, a live-service racing game. Read the warnings, play the right practices, keep problems out of production.</p>
+ <div class="mb"><button class="btn red" id="mPlay">Play ${icon('flagc')}</button><button class="btn" id="mDemo">Demo ${icon('clock')}</button><button class="btn ghost" id="mRules">Rulebook ${icon('book')}</button></div>
+ <div class="small">Rush 2 is developed by the fictional Roadline Studios. All names and data are fictional. Based on the TMMi Framework model V2.0.</div></div>
+ ${posterSVG()}</div><div id="toast"></div>`}
+function posterSVG(){return `<svg class="poster" viewBox="0 0 860 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+ <rect width="860" height="900" fill="#1b1e24"/>
+ <circle cx="660" cy="170" r="70" fill="#2a2e36"/><circle cx="640" cy="160" r="70" fill="#1b1e24"/>
+ <path d="M-40 900 C200 640 380 560 900 520 L900 900 Z" fill="#2b2f35"/>
+ <path d="M-40 900 C200 640 380 560 900 520" fill="none" stroke="#e8392b" stroke-width="18"/>
+ <path d="M-40 900 C200 640 380 560 900 520" fill="none" stroke="#fff" stroke-width="18" stroke-dasharray="40 40"/>
+ <path d="M120 900 C330 700 520 640 900 610" fill="none" stroke="#ffffff30" stroke-width="5" stroke-dasharray="36 30"/>
+ <g transform="translate(360 560) rotate(-9)">
+  <ellipse cx="170" cy="118" rx="200" ry="16" fill="#00000066"/>
+  <path d="M10 92 L40 52 Q60 40 110 38 L170 12 Q190 4 230 6 L290 30 Q330 36 350 56 L356 96 Q356 106 344 106 L18 106 Q8 104 10 92 Z" fill="#e8392b"/>
+  <path d="M120 38 L172 16 Q186 10 220 12 L262 32 Z" fill="#1b1e24"/><path d="M176 20 L180 36 M226 16 L232 34" stroke="#e8392b" stroke-width="4"/>
+  <path d="M18 74 H350" stroke="#ffc93c" stroke-width="8"/><text x="196" y="94" font-family="Saira Condensed, sans-serif" font-weight="800" font-style="italic" font-size="26" fill="#fff">2</text>
+  <rect x="330" y="44" width="24" height="10" rx="3" fill="#ffc93c"/>
+  <circle cx="90" cy="106" r="30" fill="#121417"/><circle cx="90" cy="106" r="13" fill="#9aa1ab"/><circle cx="286" cy="106" r="30" fill="#121417"/><circle cx="286" cy="106" r="13" fill="#9aa1ab"/>
+  <path d="M-30 60 H-110 M-20 80 H-140 M-30 100 H-90" stroke="#ffffff55" stroke-width="5" stroke-linecap="round"/>
+ </g>
+ <g transform="translate(110 120)"><rect x="0" y="0" width="8" height="250" fill="#c9ced6"/>
+  <g transform="translate(8 6)">${Array.from({length:24},(_,i)=>`<rect x="${(i%6)*28}" y="${Math.floor(i/6)*28}" width="28" height="28" fill="${(i%6+Math.floor(i/6))%2?'#f4f1ea':'#17191d'}"/>`).join('')}</g></g>
+ <g font-family="Barlow, sans-serif" font-weight="700">
+  ${[['#f5c400',540,330,-8],['#3d8bff',620,300,4],['#ff4f9a',700,330,14]].map(([c,x,y,r])=>`<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-50" y="-70" width="100" height="140" rx="10" fill="#fbf9f4"/><rect x="-50" y="52" width="100" height="18" rx="0" fill="${c}"/><rect x="-36" y="-50" width="60" height="8" rx="4" fill="#1b1b1f"/><rect x="-36" y="-36" width="44" height="8" rx="4" fill="#1b1b1f"/><rect x="-36" y="26" width="18" height="6" rx="3" fill="#1b1b1f"/><rect x="-14" y="26" width="18" height="6" rx="3" fill="#1b1b1f"/><rect x="8" y="26" width="18" height="6" rx="3" fill="none" stroke="#1b1b1f" stroke-width="2"/></g>`).join('')}
+ </g></svg>`}
+function bindMenu(){
+ stage.querySelector('#mPlay').onclick=()=>newRun('play');
+ stage.querySelector('#mDemo').onclick=()=>newRun('demo');
+ stage.querySelector('#mRules').onclick=rulebook;
+}
+function overHTML(){
+ const st=S.stats;const max={TPS:9,IH:3,TPL:12,TMC:9,TDE:12,TEV:9};const sums={};
+ S.slots.forEach(c=>{if(!c)return;const d=card(c.uid);if(d.k!=='practice')return;sums[d.area]=(sums[d.area]||0)+counted(c)});
+ const rate=sh=>sh>.85?['F','Fully achieved']:sh>.5?['L','Largely achieved']:sh>.15?['P','Partially achieved']:['N','Not achieved'];
+ return `<div class="ov" style="background:#14161a"><div class="panel" style="max-width:1100px">
+ <h2>Run over</h2><p class="sub">Three problems reached production. You survived <b>${st.survived}</b> sprint${st.survived===1?'':'s'} and reached season ${Math.floor((S.sprint-1)/4)+1}.</p>
+ <div class="kpis"><div><b>${st.survived}</b>sprints survived</div><div><b>${st.blocked}</b>threats blocked</div><div><b>${st.contained}</b>contained</div><div><b>${st.through}</b>reached production</div><div><b>${st.habits}</b>Habits formed</div></div>
+ <p class="sub" style="margin-top:10px">False alarms seen: ${st.fa} · Traps revealed: ${st.traps}</p>
+ <h3>Maturity board</h3><p class="sub" style="margin:0">Each area rated on the TMMi scale from the cards on your table at the end. TMMi Level 2 needs every area at least Largely achieved (pp. 15, 21–22).</p>
+ <div class="board">${Object.entries(AREAS).map(([k,a])=>{const sh=(sums[k]||0)/max[k];const [r,n]=rate(sh);return `<div style="--c:${a.c}"><span class="mini" style="--c:${a.c}">${icon(a.icon)}${a.name}</span><b style="margin-top:6px">${r}</b>${n} · ${sums[k]||0} of ${max[k]}</div>`}).join('')}</div>
+ <div class="pfoot"><span></span><button class="btn red" id="toMenu">Back to menu</button></div></div></div>`
+}
+
+/* ================= REPORT ================= */
+function docHTML(doc,str){return `<div class="doc kind-${doc.kind}"><div class="wh">${doc.kind}<span class="src">· ${doc.src}</span></div><div class="wb">${doc.body}</div>${str?`<div class="wf"><span class="str">Strength ${str}</span></div>`:''}</div>`}
+function meterHTML(str,total){const n=Math.max(str,total);const cap=10;
+ const s=Array.from({length:Math.min(str,cap)},()=>'<i></i>').join('');
+ const p=total?Array.from({length:Math.min(total,cap)},()=>'<i></i>').join(''):'<i class="z"></i>';
+ return `<div class="meter"><div class="bar s"><span>Strength ${str}</span>${s}</div><div class="bar p"><span>Protection ${total}</span>${p}</div></div>`}
+function protList(types){
+ return PRACTICE.filter(p=>p.prot.some(x=>types.includes(x))).map(p=>{const c=S.slots.find(c=>c&&S.cards[c.uid]===p.id);
+  return `<li><b>${p.title}</b> <span class="${c?'on':'off'}">${c?(c.habit?'on your table, Habit (counts 3)':`on your table, ${c.pips} pip${c.pips===1?'':'s'}`):'not on your table'}</span><br><span class="sub" style="font-size:15px">TMMi ${p.ref}</span></li>`}).join('')}
+function whyHTML(r){
+ if(r.kind==='false')return `<div><h4>THE WARNING</h4>${docHTML(r.f,r.str)}</div><div><h4>WHY IT WAS A FALSE ALARM</h4><p>${r.why}</p><p>Nothing was at risk. Anything you played or spent for it did not protect against a real problem this time.</p></div>`;
+ if(r.kind==='trap'){const d=DEF[r.id];return `<div><h4>THE CARD</h4><p><b>${d.title}</b>: ${d.line}</p><p>It claimed to protect against <b>${d.prot.map(x=>TYPES[x].name).join(', ')}</b>.</p></div><div><h4>WHY IT IS A TRAP</h4><p>${d.lesson}</p><p>A trap counts 0 towards every block.</p></div>`}
+ if(r.kind==='finale'){return `<div><h4>THE CHECK</h4><p>Big update day needs breadth: at least 3 areas whose practice cards on your table count 2 or more together.</p></div><div><h4>YOUR AREAS</h4><ul>${Object.keys(AREAS).map(a=>`<li><b>${AREAS[a].name}</b>: ${r.sums[a]||0} ${(r.sums[a]||0)>=2?'<span class="on">counts</span>':'<span class="off">below 2</span>'}</li>`).join('')}</ul></div>`}
+ const t=r.t;const out={blocked:`Your protection (${r.total}) was at least the strength (${r.str}), so it was <b>blocked</b>. Every card that helped gained 1 pip.`,
+  contained:`<b>Contained</b> means the threat got through only partly: your protection (${r.total}) was below its strength (${r.str}). No life was lost, but next sprint's budget drops by ${r.str} − ${r.total} = ${r.dmg}.${r.acc&&r.total===0?' You accepted this risk, so it could not reach production.':''}`,
+  through:`No card on your table protected against this problem type, so it <b>reached production</b>: −1 life.`}[r.res];
+ return `<div><h4>THE WARNING</h4>${docHTML(t,r.str)}</div><div><h4>WHAT IT WAS</h4>${t.types.map(ty=>`<p><b>${icon(TYPES[ty].icon)} ${TYPES[ty].name}</b>: ${TYPES[ty].desc}</p>`).join('')}<p>${out}</p><h4 style="margin-top:12px">CARDS THAT PROTECT AGAINST IT</h4><ul>${protList(t.types)}</ul></div>`;
+}
+function showReport(){
+ const R=ui.report;const cnt={blocked:0,contained:0,through:0,false:0};
+ const rows=R.rows.map((r,i)=>{
+  let badge,title,detail='',meter='<span></span>';
+  if(r.kind==='false'){cnt.false++;badge=`<div class="rbadge b-false">${icon('dshield')}FALSE ALARM</div>`;title=r.title;detail=`<div class="d">Nothing was at risk.</div>`}
+  else if(r.kind==='trap'){const d=DEF[r.id];const lab={exposed:'Exposed',faded:'Faded',discarded:'Discarded'}[r.how];badge=`<div class="rbadge b-trap">${icon('mask')}TRAP</div>`;title=`${d.title}`;detail=`<div class="d">${lab}: ${d.lesson}</div><div class="res2">Removed from the run</div>`}
+  else{cnt[r.res]++;const sym=r.res==='blocked'?'shield':r.res==='contained'?'alert':'broken';const word=r.res==='blocked'?'BLOCKED':r.res==='contained'?'CONTAINED':'REACHED<br>PRODUCTION';
+   badge=`<div class="rbadge b-${r.res}">${icon(sym)}${word}</div>`;meter=meterHTML(r.str,r.total);
+   const res2=r.res==='blocked'?'<span style="color:var(--ok)">No damage</span>':r.res==='contained'?`<span style="color:#b07400">−${r.dmg} budget next sprint</span>`:'<span style="color:var(--red)">−1 life</span>';
+   if(r.kind==='finale'){title='Season finale: Big update day';detail=`<div class="d">Areas with 2+ protection: ${r.areas.map(a=>`<span class="mini" style="--c:${AREAS[a].c}">${AREAS[a].name}</span>`).join('')||'none'}</div><div class="res2">${res2}</div>`;meter=meterHTML(3,r.total)}
+   else{title=r.t.title;const used=(r.contrib||[]).map(o=>{const d=card(o.uid);return `<span class="mini" style="--c:${AREAS[d.area].c}">${d.title} · ${o.v}</span>`}).join('');
+    detail=`<div class="d">${r.t.types.map(ty=>`<span class="ty">${icon(TYPES[ty].icon)}${TYPES[ty].name}</span>`).join('')}${r.acc?'<span>· risk accepted</span>':''}</div>${used?`<div class="d">${used}</div>`:''}<div class="res2">${res2}</div>`}}
+  return `<div class="rrow">${badge}<div><div class="t">${title}</div>${detail}</div>${meter}<button class="whyb" data-why="${i}">Why?</button><div class="whybox" id="why${i}" hidden>${whyHTML(r)}</div></div>`;
+ }).join('');
+ const extra=[];if(R.hab.length)extra.push(['habit',`New Habit${R.hab.length>1?'s':''}`,R.hab.map(u=>card(u).title).join(', ')]);if(R.faded.length)extra.push(['loop','Faded',R.faded.map(u=>card(u).title).join(', ')]);
+ const hearts=[0,1,2].map(i=>i<S.lives?icon('heart','full'):icon('broken','lost')).join('');
+ const chip=(n,c,ic,l)=>n?`<span class="chip" style="background:${c}">${icon(ic)}${n} ${l}</span>`:'';
+ const ov=document.createElement('div');ov.className='ov';ov.id='reportOv';
+ ov.innerHTML=`<div class="panel rep"><h2>Sprint ${R.sprint} report</h2>
+ <div class="rsum">${chip(cnt.blocked,'var(--ok)','shield','blocked')}${chip(cnt.contained,'var(--warn)','alert','contained')}${chip(cnt.through,'var(--red)','broken','reached production')}${chip(cnt.false,'#8a847a','dshield','false alarm'+(cnt.false>1?'s':''))}<span class="lv">${hearts}&nbsp;${Math.max(0,S.lives)}/3</span></div>
+ ${R.rows.length?'':'<p class="rnote">Nothing struck this sprint.</p>'}${S.damage&&!S.over?`<p class="rnote">Firefighting: next sprint's budget drops by <b>${S.damage}</b>.</p>`:''}
+ ${rows}${extra.map(e=>`<div class="rrow"><div class="rbadge b-info">${icon(e[0])}${e[1].toUpperCase()}</div><div class="d" style="font-size:18px">${e[2]}</div><span></span><span></span></div>`).join('')}
+ <div class="rfoot"><span class="rnote">${S.over?'All three lives are gone.':''}</span><button class="btn red" id="nextBtn">${S.over?'See results':'Next sprint'}</button></div></div>`;
+ stage.appendChild(ov);
+ ov.querySelectorAll('[data-why]').forEach(b=>b.onclick=()=>{const w=ov.querySelector('#why'+b.dataset.why);w.hidden=!w.hidden;b.textContent=w.hidden?'Why?':'Hide'});
+ ov.querySelector('#nextBtn').onclick=()=>{ov.remove();nextSprint()};
+}
+
+/* ================= MODALS ================= */
+function modal(html,buttons,wide){
+ closeModal();const ov=document.createElement('div');ov.className='ov';ov.id='modal';
+ ov.innerHTML=`<div class="panel" style="${wide?'max-width:1100px':'max-width:720px'}">${html}<div class="pfoot"><span></span><span style="display:flex;gap:10px">${buttons.map((b,i)=>`<button class="btn ${b.c||''}" data-b="${i}">${b.t}</button>`).join('')}</span></div></div>`;
+ stage.appendChild(ov);fitCards(ov);ov.querySelectorAll('[data-b]').forEach(el=>el.onclick=()=>{const b=buttons[+el.dataset.b];closeModal();b.f&&b.f()});
+ ov.addEventListener('pointerdown',e=>{if(e.target===ov)closeModal()});
+}
+function closeModal(){stage.querySelector('#modal')?.remove()}
+function trapPopup(d){modal(`<div style="display:flex;gap:24px;align-items:center"><div style="position:relative">${cardHTML(d.id,{big:true,stamp:true})}</div><div><h2>This was a trap</h2><p style="font-size:20px">${d.lesson}</p><p class="sub">It is removed from this run.</p></div></div>`,[{t:'Got it',c:'red'}],true)}
+function details(uid,c){const d=card(uid);modal(`<div style="display:flex;gap:26px;align-items:flex-start"><div>${cardHTML(uid,{big:true,c,ref:true})}</div><div><h2>${d.title}</h2><p class="sub">${AREAS[d.area].name}${d.k==='active'?' · Active card':''}</p>${d.k==='active'?`<p style="font-size:19px">${d.eff}</p><p>${d.how}</p>`:`<p style="font-size:19px">${d.line}</p><h3>Protects against</h3>${d.prot.map(p=>`<p style="margin:6px 0"><b>${icon(TYPES[p].icon)} ${TYPES[p].name}</b><br><span class="sub">${TYPES[p].desc}</span></p>`).join('')}`}${d.ref?`<h3>TMMi v2.0</h3><p>${d.ref}</p>`:''}</div></div>`,[{t:'Close',c:'ghost'}],true)}
+function warnModal(w){const doc=w.fa?FA[w.fa]:TH[w.tid];modal(`<div class="doc kind-${doc.kind}"><div class="wh">${doc.kind}<span class="src">· ${doc.src}</span></div><div class="wb">${doc.body}</div><div class="wf"><span class="str">Strength ${w.str}</span><span>${w.cd<=1?'Strikes at the end of this sprint':`Strikes in ${w.cd} sprints`}</span></div></div><p class="sub" style="margin-top:12px">Which problem type is this? Play cards that protect against it before the countdown ends.</p>`,[{t:'Close',c:'ghost'}])}
+function rulebook(){
+ const typesT=`<table><tr><th>Problem type</th><th>What it means</th><th>Typical warning signs</th></tr>${Object.values(TYPES).map(t=>`<tr><td><b>${icon(t.icon)} ${t.name}</b></td><td>${t.desc}</td><td>${t.signs}</td></tr>`).join('')}</table>`;
+ const cardsT=`<table><tr><th>Card</th><th>Area</th><th>Protects against</th><th>Cost</th><th>TMMi v2.0</th></tr>${PRACTICE.map(p=>`<tr><td><b>${p.title}</b><br>${p.line}${p.passive?`<br><i>Passive: ${p.passive}</i>`:''}</td><td><span class="mini" style="--c:${AREAS[p.area].c}">${AREAS[p.area].name}</span></td><td>${p.prot.map(x=>TYPES[x].name).join(' · ')}</td><td>${p.cost}</td><td>${p.ref}</td></tr>`).join('')}</table>`;
+ const actT=`<table><tr><th>Active card</th><th>Effect</th><th>Cost</th><th>TMMi v2.0</th></tr>${ACTIVE.map(p=>`<tr><td><b>${p.title}</b></td><td>${p.eff} ${p.how}</td><td>${p.cost}</td><td>${p.ref}</td></tr>`).join('')}</table>`;
+ modal(`<div class="rb"><h2>Rulebook</h2>
+ <h3>Goal</h3><p>Survive as many sprints as you can. Each threat that reaches production costs a life; after 3, the run is over. A season is 4 sprints, and the game gets harder each season.</p>
+ <h3>A sprint</h3><ol><li><b>Start:</b> cards played in earlier sprints lose 1 pip (not Habits, not cards reinforced last sprint). Budget refills to 5, plus up to 2 carried-over coins. Hand refills to 6. New warnings arrive.</li><li><b>Play:</b> drag practice cards to empty table slots, drag active cards onto their target, drag coins onto table cards to reinforce, drag up to 2 hand cards to the trash to replace them.</li><li><b>End sprint:</b> warnings at "Strikes this sprint" strike. Cards at 0 pips then fade.</li></ol>
+ <h3>Blocking</h3><p>Read the warning and work out its problem type. When it strikes, every practice card on the table that protects against that type counts its pips (at least 1; a Habit counts 3). Total ≥ strength: <b>Blocked</b>, and those cards gain 1 pip. Total above 0 but below strength: <b>Contained</b>, next sprint's budget drops by the difference. Total 0: <b>Reached production</b>, −1 life.</p>
+ <h3>Pips and Habits</h3><p>A played card starts at 1 pip. Reinforcing adds 1 pip (once per card per sprint; 1 coin, or 2 coins for the step to 3) and the card skips its next pip loss. At 3 pips a card becomes a <b>Habit</b>: it never loses pips again. A card still at 0 pips at the end of a sprint fades. Hover a reinforced card's pips to see it.</p>
+ <h3>Traps</h3><p>Some cards look like practices but protect against nothing. They are revealed when a threat they seem to cover reaches production, when they fade, or when you remove or discard them.</p>
+ <h3>Season finale</h3><p>From season 2, the last sprint of each season ends with Big update day: you need at least 3 areas whose practice cards count 2 or more together.</p>
+ <h3>Problem types</h3>${typesT}<h3>Practice cards</h3>${cardsT}<h3>Active cards</h3>${actT}
+ <p class="sub" style="margin-top:14px">TMMi references: TMMi Framework model V2.0, TMMi Foundation, 2026.</p></div>`,[{t:'Close',c:'ghost'}],true);
+}
+function toast(t){const el=stage.querySelector('#toast');if(!el)return;el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2200)}
+function shakeBudget(){const b=stage.querySelector('#budgetBox');b?.animate([{transform:'translateX(0)'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'translateX(0)'}],{duration:300})}
+
+/* ================= POPOVER + PREVIEW ================= */
+function clearMenu(){document.querySelector('#popMenu')?.remove();document.querySelector('#preview')?.remove()}
+function openMenu(slot,el){
+ clearMenu();const c=S.slots[slot];const why=canRein(c);const r=toStage(el.getBoundingClientRect());
+ const m=document.createElement('div');m.className='menuPop';m.id='popMenu';m.style.left=(r.x+r.w+8)+'px';m.style.top=(r.y+20)+'px';
+ m.innerHTML=`<button id="pmR" ${why?'disabled':''}>Reinforce <span>${why?'':reinCost(c)+' coin'+(reinCost(c)===1?'':'s')}</span></button>${why?`<small>${why}</small>`:''}<button id="pmD">Details</button><button id="pmX">Remove from table</button>`;
+ stage.appendChild(m);
+ m.querySelector('#pmR').onclick=()=>{clearMenu();reinforce(slot)};
+ m.querySelector('#pmD').onclick=()=>{clearMenu();details(c.uid,c)};
+ m.querySelector('#pmX').onclick=()=>{clearMenu();removeFromTable(slot)};
+}
+function showPreview(uid,el){
+ if(drag)return;document.querySelector('#preview')?.remove();const r=toStage(el.getBoundingClientRect());
+ const p=document.createElement('div');p.id='preview';p.innerHTML=cardHTML(uid,{big:true});
+ p.style.left=Math.max(10,Math.min(1600-350,r.x+r.w/2-170))+'px';p.style.top='78px';stage.appendChild(p);
+}
+
+/* ================= INPUT ================= */
+let scale=1,offX=0,offY=0,drag=null;
+function fit(){scale=Math.min(innerWidth/1600,innerHeight/900);offX=(innerWidth-1600*scale)/2;offY=(innerHeight-900*scale)/2;stage.style.transform=`translate(${offX}px,${offY}px) scale(${scale})`}
+addEventListener('resize',fit);fit();
+const toStage=r=>({x:(r.left-offX)/scale,y:(r.top-offY)/scale,w:r.width/scale,h:r.height/scale});
+
+function bindPlay(){
+ stage.querySelector('#rbBtn').onclick=rulebook;
+ stage.querySelector('#undoBtn').onclick=undo;
+ stage.querySelector('#quitBtn').onclick=()=>modal('<h2>Quit this run?</h2><p class="sub">The run ends and you return to the menu. Nothing is saved.</p>',[{t:'Keep playing',c:'ghost'},{t:'Quit to menu',c:'red',f:()=>{ui.phase='menu';render()}}]);
+ stage.querySelector('#endBtn').onclick=askEnd;
+ stage.querySelectorAll('.warn').forEach(el=>el.addEventListener('click',()=>{if(drag||ui.phase!=='play')return;warnModal(S.desk.find(w=>w.wid===+el.dataset.warn))}));
+ stage.querySelectorAll('.hc').forEach(el=>{
+  el.addEventListener('pointerenter',()=>{if(!ui.pin&&!drag)showPreview(el.dataset.hand,el)});
+  el.addEventListener('pointerleave',()=>{if(!ui.pin)document.querySelector('#preview')?.remove()});
+  el.addEventListener('dblclick',()=>{const d=card(el.dataset.hand);if(d.k==='active'){toast(d.how);return}const f=freeSlot();if(f<0){toast('The table is full');return}playToSlot(el.dataset.hand,f)});
+ });
+ if(ui.sel){stage.querySelector('#selOk').onclick=finishSelect;stage.querySelector('#selNo').onclick=()=>{ui.sel=null;render()}}
+ if(ui.pin){const el=stage.querySelector(`.hc[data-hand="${ui.pin}"]`);if(el)showPreview(ui.pin,el)}
+}
+
+stage.addEventListener('pointerdown',e=>{
+ if(ui.phase!=='play')return;
+ const h=e.target.closest('.hc'),t=e.target.closest('.tcard'),c=e.target.closest('.coin');
+ if(!h&&!t&&!c)return;
+ if(c&&S.budget<=0){toast('No budget left this sprint');return}
+ if(e.target.closest('.pips')&&t&&!c){}
+ drag={src:h?'hand':t?'table':'coin',el:h||t||c,uid:h?h.dataset.hand:t?S.slots[+t.dataset.tslot].uid:null,slot:t?+t.dataset.tslot:null,x0:e.clientX,y0:e.clientY,active:false,pid:e.pointerId};
+ drag.started=false;
+});
+addEventListener('pointermove',e=>{
+ if(!drag)return;
+ if(!drag.active){if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<7)return;beginDrag()}
+ moveGhost(e);const tgt=dropAt(e);
+ stage.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));if(tgt)tgt.classList.add('over');
+});
+addEventListener('pointerup',e=>{
+ if(!drag)return;const d=drag;drag=null;
+ if(!d.active){clickOn(d,e);return}
+ const tgt=dropAt(e);endDragVisual();
+ if(tgt)performDrop(d,tgt);else render();
+});
+function clickOn(d,e){
+ if(ui.sel&&d.src==='table'){const i=d.slot;const a=card(S.slots[i].uid).area;const p=ui.sel.picked;
+  if(p.includes(i))ui.sel.picked=p.filter(x=>x!==i);else if(p.length<3&&!p.some(x=>card(S.slots[x].uid).area===a))p.push(i);else toast('Pick cards from different areas, up to 3');render();return}
+ if(d.src==='hand'){ui.pin=ui.pin===d.uid?null:d.uid;stage.querySelectorAll('.hc').forEach(x=>x.classList.toggle('pin',x.dataset.hand===ui.pin));if(ui.pin)showPreview(ui.pin,d.el);else document.querySelector('#preview')?.remove();return}
+ if(d.src==='table'){openMenu(d.slot,d.el);return}
+}
+stage.addEventListener('click',e=>{if(ui.phase!=='play')return;if(!e.target.closest('.hc')&&ui.pin){ui.pin=null;stage.querySelectorAll('.hc').forEach(x=>x.classList.remove('pin'));document.querySelector('#preview')?.remove()}if(!e.target.closest('.tcard')&&!e.target.closest('#popMenu'))document.querySelector('#popMenu')?.remove()});
+
+function validTargets(d){
+ const out=[];const q=s=>[...stage.querySelectorAll(s)];
+ if(d.src==='coin'){q('.tcard').forEach(el=>{const c=S.slots[+el.dataset.tslot];if(!canRein(c))out.push(el)});return out}
+ if(d.src==='table'){out.push(stage.querySelector('#trash'));return out}
+ const def=card(d.uid);
+ if(S.disc>0)out.push(stage.querySelector('#trash'));
+ if(def.k!=='active'){q('.slot').forEach(el=>{if(!S.slots[+el.dataset.slot])out.push(el)});return out}
+ if(def.tgt==='area'||def.tgt==='pick3')q('.tcard').forEach(el=>out.push(el));
+ if(def.tgt==='table'){out.push(stage.querySelector('#table'));q('.slot,.tcard').forEach(el=>out.push(el))}
+ if(def.tgt==='budget')out.push(stage.querySelector('#budgetBox'));
+ if(def.tgt==='warning')q('.warn').forEach(el=>{const w=S.desk.find(x=>x.wid===+el.dataset.warn);if(!(def.id==='a8'&&w.acc))out.push(el)});
+ return out;
+}
+function beginDrag(){
+ drag.active=true;clearMenu();ui.pin=null;stage.querySelectorAll('.hc.pin').forEach(x=>x.classList.remove('pin'));
+ drag.valid=validTargets(drag).filter(Boolean);drag.valid.forEach(el=>el.classList.add('valid'));
+ stage.classList.add('dragging');if(drag.src==='coin')stage.classList.add('drag-coin');
+ const tr=stage.querySelector('#trash');if(drag.src!=='coin'){tr.classList.add('armed')}
+ const r=toStage(drag.el.getBoundingClientRect());const g=drag.el.cloneNode(true);g.classList.add('dghost');g.classList.remove('dimmable','valid','pin','new');
+ g.style.left=r.x+'px';g.style.top=r.y+'px';g.style.transform='none';g.style.margin='0';g.style.zIndex=45;stage.appendChild(g);drag.ghost=g;drag.gx=r.x;drag.gy=r.y;
+ drag.el.style.opacity=drag.src==='coin'?'.55':'0';
+}
+function moveGhost(e){const dx=(e.clientX-drag.x0)/scale,dy=(e.clientY-drag.y0)/scale;drag.ghost.style.left=(drag.gx+dx)+'px';drag.ghost.style.top=(drag.gy+dy)+'px'}
+function dropAt(e){
+ const els=document.elementsFromPoint(e.clientX,e.clientY);
+ for(const el of els){if(el.classList&&el.classList.contains('dghost'))continue;const t=el.closest&&el.closest('[data-drop]');if(t&&drag?.valid?.includes(t))return t;if(t&&!drag&&t.classList.contains('valid'))return t}
+ return null;
+}
+function endDragVisual(){stage.classList.remove('dragging','drag-coin');stage.querySelectorAll('.valid,.over,.armed').forEach(x=>x.classList.remove('valid','over','armed'));stage.querySelectorAll('.dghost').forEach(g=>g.remove())}
+function fly(fromRect,toEl,html,cb){
+ const g=document.createElement('div');g.className='dghost';g.innerHTML=html;g.style.left=fromRect.x+'px';g.style.top=fromRect.y+'px';stage.appendChild(g);
+ const to=toStage(toEl.getBoundingClientRect());const dx=to.x+to.w/2-fromRect.x-fromRect.w/2,dy=to.y+to.h/2-fromRect.y-fromRect.h/2;
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){g.remove();cb();return}
+ g.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${dx}px,${dy}px) scale(.35)`,opacity:.2}],{duration:320,easing:'ease-in'}).onfinish=()=>{g.remove();cb()};
+}
+function performDrop(d,tgt){
+ const kind=tgt.dataset.drop;
+ if(d.src==='coin'&&kind==='tcard'){const slot=+tgt.dataset.tslot;const ghostR=d.ghost?toStage(d.ghost.getBoundingClientRect()):null;reinforce(slot);return}
+ if(d.src==='table'&&kind==='trash'){const gR=d.ghost&&toStage(d.ghost.getBoundingClientRect());removeFromTable(d.slot);return}
+ if(d.src==='hand'){
+  const def=card(d.uid);
+  if(kind==='trash'){discardHand(d.uid);return}
+  if(def.k!=='active'&&kind==='slot'){playToSlot(d.uid,+tgt.dataset.slot);return}
+  if(def.k==='active'){
+   if(kind==='tcard'){applyActive(d.uid,{slot:+tgt.dataset.tslot});return}
+   if(kind==='slot'||kind==='table'){applyActive(d.uid,{});return}
+   if(kind==='budget'){applyActive(d.uid,{});return}
+   if(kind==='warning'){applyActive(d.uid,{wid:+tgt.dataset.warn});return}
+  }
+ }
+ render();
+}
+
+/* boot */
+render();
+}
+</script>
+</body>
+</html>
