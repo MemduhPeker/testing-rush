@@ -93,7 +93,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 .cd{display:flex;gap:4px;align-items:center;color:#3a3530}
 .cd.now{color:#fff;background:var(--red);border-radius:6px;padding:1px 8px}
 .acc{position:absolute;right:8px;top:36px;background:#2c2060;color:#fff;font-size:13px;font-weight:600;border-radius:6px;padding:2px 8px}
-.acc:hover::after{content:"Accepted risk: when it strikes it can at most be Contained. No life is lost; next sprint's budget drops by its strength minus your protection.";position:absolute;right:0;top:calc(100% + 6px);width:260px;background:#121417;color:#fff;font-size:13.5px;font-weight:500;line-height:1.3;padding:8px 10px;border-radius:8px;z-index:6;white-space:normal}
+.acc:hover::after{content:"Accepted risk: when it strikes it can at most be Contained, so in Play no life is lost. Next sprint's budget still drops by its strength minus your protection.";position:absolute;right:0;top:calc(100% + 6px);width:260px;background:#121417;color:#fff;font-size:13.5px;font-weight:500;line-height:1.3;padding:8px 10px;border-radius:8px;z-index:6;white-space:normal}
 .warn.valid{box-shadow:0 0 0 4px var(--gold)}
 .warn.over{box-shadow:0 0 0 6px var(--gold);transform:translateY(-4px)}
 .warn.strike{animation:strike .9s ease-in-out}
@@ -465,7 +465,7 @@ function startSprint(first){
 
 function drawOne(){if(!S.deck.length){if(!S.discard.length)return null;if(S.demo)S.discard.sort((a,b)=>+a.slice(1)-+b.slice(1));S.deck=shuffle(S.discard);S.discard=[]}return S.deck.pop()}
 function isDup(uid){const id=S.cards[uid];return S.slots.some(c=>c&&S.cards[c.uid]===id)||S.hand.some(h=>S.cards[h]===id)}
-function refill(){let guard=0;while(S.hand.length<6&&guard++<200){const u=drawOne();if(u===null)break;if(isDup(u)){S.discard.push(u);S.dupCount++;continue}S.hand.push(u);S.newCards.push(u)}}
+function refill(max=6){let guard=0;while(S.hand.length<max&&guard++<200){const u=drawOne();if(u===null)break;if(isDup(u)){S.discard.push(u);S.dupCount++;continue}S.hand.push(u);S.newCards.push(u)}}
 
 function addWarnings(){
  if(S.demo){(DEMO[S.sprint-1]||[]).forEach(([id,cd])=>{if(typeof id==='string')S.desk.push({wid:++S.wseq,fa:id,cd,str:FA[id].str+bonus(),acc:false});else S.desk.push({wid:++S.wseq,tid:id,cd,str:TH[id].str+bonus(),acc:false})});return}
@@ -528,9 +528,9 @@ function finishSelect(){
 }
 function discardHand(uid){
  if(S.disc<=0){toast('No discards left this sprint');return false}
- const d=card(uid);S.hand=S.hand.filter(h=>h!==uid);S.disc--;
+ const d=card(uid);const keep=S.hand.length;S.hand=S.hand.filter(h=>h!==uid);S.disc--;
  if(d.k==='trap'){S.removed.push(uid);S.pending.push({kind:'trap',how:'discarded',id:d.id});S.stats.traps++}else S.discard.push(uid);
- S.newCards=[];S.dupCount=0;refill();undoStack=[];ui.pin=null;render();
+ S.newCards=[];S.dupCount=0;refill(keep);undoStack=[];ui.pin=null;render();
  if(S.dupCount)toast('Duplicate discarded and replaced');return true;
 }
 function removeFromTable(slot){
@@ -558,7 +558,7 @@ function doEnd(){
   const total=match.reduce((a,o)=>a+counted(o.c),0);const row={kind:'threat',t,str:w.str,total,acc:w.acc,contrib:match.map(o=>({uid:o.c.uid,v:counted(o.c)}))};
   if(total>=w.str){row.res='blocked';row.by=match.map(o=>o.c.uid);match.forEach(o=>{addPip(o.c,hab);block.push(o.c.uid)});S.stats.blocked++}
   else if(total>0||w.acc){row.res='contained';row.dmg=w.str-total;S.damage+=row.dmg;row.by=match.map(o=>o.c.uid);S.stats.contained++;mistake(t.types)}
-  else{row.res='through';if(!S.demo)S.lives--;S.stats.through++;mistake(t.types);
+  else{row.res='through';row.dmg=w.str;S.damage+=row.dmg;if(!S.demo)S.lives--;S.stats.through++;mistake(t.types);
    S.slots.forEach((c,i)=>{if(!c)return;const d=card(c.uid);if(d.k==='trap'&&d.prot.some(p=>t.types.includes(p))){fade.push(c.uid);S.pending.push({kind:'trap',how:'exposed',id:d.id,uid:c.uid,slot:i})}})}
   rows.push(row);
  }
@@ -567,7 +567,7 @@ function doEnd(){
   const ok=Object.keys(sums).filter(a=>sums[a]>=2);const total=ok.length;const row={kind:'finale',total,areas:ok,str:3,sums};
   if(total>=3){row.res='blocked';S.slots.forEach(c=>{if(c&&card(c.uid).k==='practice'&&ok.includes(card(c.uid).area)){addPip(c,hab);block.push(c.uid)}});S.stats.blocked++}
   else if(total>0){row.res='contained';row.dmg=3-total;S.damage+=row.dmg;S.stats.contained++;mistake(['FIN'])}
-  else{row.res='through';if(!S.demo)S.lives--;S.stats.through++;mistake(['FIN'])}
+  else{row.res='through';row.dmg=3;S.damage+=row.dmg;if(!S.demo)S.lives--;S.stats.through++;mistake(['FIN'])}
   rows.push(row);
  }
  const faded=[];
@@ -595,7 +595,7 @@ function cardHTML(uid,opt={}){
  const pips=c?c.pips:0,habit=c&&c.habit;const big=opt.big?' big':'';
  const risk=c&&!habit&&c.pips===0&&!S?.monitor;
  let mid='';
- if(d.k==='active'){mid=`<div class="eff">${d.eff}</div>${opt.big?`<div class="line">${d.how}</div>`:''}${opt.big&&d.id==='a8'?'<div class="tipbox"><b>Contained</b> means the threat gets through only partly: no life is lost, but next sprint\'s budget drops by its strength minus your protection.</div>':''}`}
+ if(d.k==='active'){mid=`<div class="eff">${d.eff}</div>${opt.big?`<div class="line">${d.how}</div>`:''}${opt.big&&d.id==='a8'?'<div class="tipbox"><b>Contained</b> means the threat gets through only partly: in Play no life is lost. Next sprint\'s budget still drops by its strength minus your protection.</div>':''}`}
  else{mid=`<div class="line">${d.line}</div><div class="prot"><div class="plabel">Protects against</div>${d.prot.map(p=>`<div class="pt">${icon(TYPES[p].icon)}${TYPES[p].name}</div>`).join('')}</div>${d.passive?`<div class="pas">Passive: ${opt.big?d.passive:d.passiveShort}</div>`:''}`}
  const tip=c&&c.skip&&!habit?'Reinforced: won\'t lose a pip this sprint':'';
  const bot=d.k==='active'?'':`<div class="pips" ${tip?`data-tip="${tip}"`:''}>${[0,1,2].map(i=>`<i class="${i<pips||habit?'on':''}"></i>`).join('')}${habit?`<span class="hab">${icon('lock')}</span>`:''}</div>${risk?'<div class="rtag">fades this sprint</div>':''}`;
@@ -712,8 +712,8 @@ function whyHTML(r){
  if(r.kind==='trap'){const d=DEF[r.id];return `<div><h4>THE CARD</h4><p><b>${d.title}</b>: ${d.line}</p><p>It claimed to protect against <b>${d.prot.map(x=>TYPES[x].name).join(', ')}</b>.</p></div><div><h4>WHY IT IS A TRAP</h4><p>${d.lesson}</p><p>A trap counts 0 towards every block.</p></div>`}
  if(r.kind==='finale'){return `<div><h4>THE CHECK</h4><p>Big update day needs breadth: at least 3 areas whose practice cards on your table count 2 or more together.</p></div><div><h4>YOUR AREAS</h4><ul>${Object.keys(AREAS).map(a=>`<li><b>${AREAS[a].name}</b>: ${r.sums[a]||0} ${(r.sums[a]||0)>=2?'<span class="on">counts</span>':'<span class="off">below 2</span>'}</li>`).join('')}</ul></div>`}
  const t=r.t;const out={blocked:`Your protection (${r.total}) was at least the strength (${r.str}), so it was <b>blocked</b>. Every card that helped gained 1 pip.`,
-  contained:`<b>Contained</b> means the threat got through only partly: your protection (${r.total}) was below its strength (${r.str}). No life was lost, but next sprint's budget drops by ${r.str} − ${r.total} = ${r.dmg}.${r.acc&&r.total===0?' You accepted this risk, so it could not reach production.':''}`,
-  through:`No card on your table protected against this problem type, so it <b>reached production</b>: −1 life.`}[r.res];
+  contained:`<b>Contained</b> means the threat got through only partly: your protection (${r.total}) was below its strength (${r.str}). ${S.demo?'Next':'No life was lost, but next'} sprint's budget drops by ${r.str} − ${r.total} = ${r.dmg}.${r.acc&&r.total===0?' You accepted this risk, so it could not reach production.':''}`,
+  through:`No card on your table protected against this problem type, so it <b>reached production</b>${S.demo?'':': −1 life'}. Next sprint's budget drops by its full strength (${r.dmg}).`}[r.res];
  return `<div><h4>THE WARNING</h4>${docHTML(t,r.str)}</div><div><h4>WHAT IT WAS</h4>${t.types.map(ty=>`<p><b>${icon(TYPES[ty].icon)} ${TYPES[ty].name}</b>: ${TYPES[ty].desc}</p>`).join('')}<p>${out}</p><h4 style="margin-top:12px">CARDS THAT PROTECT AGAINST IT</h4><ul>${protList(t.types)}</ul></div>`;
 }
 function showReport(){
@@ -724,7 +724,7 @@ function showReport(){
   else if(r.kind==='trap'){const d=DEF[r.id];const lab={exposed:'Exposed',faded:'Faded',discarded:'Discarded'}[r.how];badge=`<div class="rbadge b-trap">${icon('mask')}TRAP</div>`;title=`${d.title}`;detail=`<div class="d">${lab}: ${d.lesson}</div><div class="res2">Removed from the run</div>`}
   else{cnt[r.res]++;const sym=r.res==='blocked'?'shield':r.res==='contained'?'alert':'broken';const word=r.res==='blocked'?'BLOCKED':r.res==='contained'?'CONTAINED':'REACHED<br>PRODUCTION';
    badge=`<div class="rbadge b-${r.res}">${icon(sym)}${word}</div>`;meter=meterHTML(r.str,r.total);
-   const res2=r.res==='blocked'?'<span style="color:var(--ok)">No damage</span>':r.res==='contained'?`<span style="color:#b07400">−${r.dmg} budget next sprint</span>`:'<span style="color:var(--red)">−1 life</span>';
+   const res2=r.res==='blocked'?'<span style="color:var(--ok)">No damage</span>':r.res==='contained'?`<span style="color:#b07400">−${r.dmg} budget next sprint</span>`:`<span style="color:var(--red)">${S.demo?'':'−1 life · '}−${r.dmg} budget next sprint</span>`;
    if(r.kind==='finale'){title='Season finale: Big update day';detail=`<div class="d">Areas with 2+ protection: ${r.areas.map(a=>`<span class="mini" style="--c:${AREAS[a].c}">${AREAS[a].name}</span>`).join('')||'none'}</div><div class="res2">${res2}</div>`;meter=meterHTML(3,r.total)}
    else{title=r.t.title;const used=(r.contrib||[]).map(o=>{const d=card(o.uid);return `<span class="mini" style="--c:${AREAS[d.area].c}">${d.title} · ${o.v}</span>`}).join('');
     detail=`<div class="d">${r.t.types.map(ty=>`<span class="ty">${icon(TYPES[ty].icon)}${TYPES[ty].name}</span>`).join('')}${r.acc?'<span>· risk accepted</span>':''}</div>${used?`<div class="d">${used}</div>`:''}<div class="res2">${res2}</div>`}}
@@ -762,12 +762,12 @@ function rulebook(){
  modal(`<div class="rb"><h2>Rulebook</h2>
  <h3>Goal</h3><p>Survive as many sprints as you can. Each threat that reaches production costs a life; after 3, the run is over. A season is 4 sprints, and the game gets harder each season.</p>
  <h3>A sprint</h3><ol><li><b>Start:</b> cards played in earlier sprints lose 1 pip (not Habits, not cards reinforced last sprint). Budget refills to 5, plus up to 2 carried-over coins. Hand refills to 6. New warnings arrive.</li><li><b>Play:</b> drag practice cards to empty table slots, drag active cards onto their target, drag coins onto table cards to reinforce, drag up to 2 hand cards to the trash to replace them.</li><li><b>End sprint:</b> warnings at "Strikes this sprint" strike. Cards at 0 pips then fade.</li></ol>
- <h3>Blocking</h3><p>Read the warning and work out its problem type. When it strikes, every practice card on the table that protects against that type counts its pips (at least 1; a Habit counts 3). Total ≥ strength: <b>Blocked</b>, and those cards gain 1 pip. Total above 0 but below strength: <b>Contained</b>, next sprint's budget drops by the difference. Total 0: <b>Reached production</b>, −1 life.</p>
+ <h3>Blocking</h3><p>Read the warning and work out its problem type. When it strikes, every practice card on the table that protects against that type counts its pips (at least 1; a Habit counts 3). Total ≥ strength: <b>Blocked</b>, and those cards gain 1 pip. Total above 0 but below strength: <b>Contained</b>, next sprint's budget drops by the difference. Total 0: <b>Reached production</b>, −1 life, and next sprint's budget drops by the full strength.</p>
  <h3>Pips and Habits</h3><p>A played card starts at 1 pip. Reinforcing adds 1 pip (once per card per sprint; 1 coin, or 2 coins for the step to 3) and the card skips its next pip loss. At 3 pips a card becomes a <b>Habit</b>: it never loses pips again. A card still at 0 pips at the end of a sprint fades. Hover a reinforced card's pips to see it.</p>
  <h3>Traps</h3><p>Some cards look like practices but protect against nothing. They are revealed when a threat they seem to cover reaches production, when they fade, or when you remove or discard them.</p>
  <h3>Season finale</h3><p>From season 2, the last sprint of each season ends with Big update day: you need at least 3 areas whose practice cards count 2 or more together.</p>
  <h3>Problem types</h3>${typesT}<h3>Practice cards</h3>${cardsT}<h3>Active cards</h3>${actT}
- <h3>Demo mode</h3><p>20 sprints with no lives and a fixed order of cards and warnings. Every threat that is contained or reaches production counts as a mistake. The End button stops the demo and shows the results so far.</p>
+ <h3>Demo mode</h3><p>20 sprints with no lives and a fixed order of cards and warnings. Every threat that is contained or reaches production counts as a mistake and lowers next sprint's budget as usual. The End button stops the demo and shows the results so far.</p>
  <p class="sub" style="margin-top:14px">TMMi references: TMMi Framework model V2.0, TMMi Foundation, 2026.</p><p style="font-size:13.5px;color:#8a847a;margin:4px 0 0">Note: budget, lives, pips and protection are game mechanics for learning, not part of TMMi's official assessment method.</p></div>`,[{t:'Close',c:'ghost'}],true);
 }
 function toast(t){const el=stage.querySelector('#toast');if(!el)return;el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2200)}
