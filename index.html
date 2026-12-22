@@ -54,6 +54,8 @@ button{font:inherit;cursor:pointer;color:inherit}
 .lives .ic{width:46px;height:46px;color:var(--red)}
 .lives .ic.full{fill:var(--red)}
 .lives .ic.lost{color:#4a4e55}
+.lives .ic.mk{width:34px;height:34px;color:var(--warn)}
+.lives .mkl{font-size:17px;color:#a7adb6;margin-left:4px}
 .lives .lc{font-family:"Saira Condensed",sans-serif;font-weight:800;font-size:36px;margin-left:8px;color:var(--ink)}
 .tb{background:#24272c;border:1px solid #ffffff22;border-radius:9px;padding:6px 14px;min-height:42px;font-size:17px;display:flex;align-items:center;gap:6px}
 .tb:disabled{opacity:.35;cursor:not-allowed}
@@ -411,6 +413,15 @@ const FALSES=[
  {id:'f2',title:'"Canyon Pass is impossible!"',kind:'Forum',src:'Community forum',body:'40 angry replies about how hard the Canyon Pass track is.\nNo bug is described.',str:1,why:'A design opinion, not a defect.'},
  {id:'f3',title:'Typo in the debug menu',kind:'Ticket',src:'RSH-777 · New',body:'Typo "Tyre presure" in the developer debug menu.',str:1,why:'Players never see the developer debug menu.'}
 ];
+/* Demo mode: fixed 20-sprint warning programme [threat id or false alarm id, countdown]. Strength = base + season bonus. */
+const DEMO_SPRINTS=20;
+const DEMO=[
+ [[1,2]],[[2,2],[3,2]],[[5,2]],[[4,2],[6,2]],
+ [[7,2],[9,2]],[[10,2],['f2',1]],[[14,2],[8,1]],[[11,1],[15,2]],
+ [[17,2],[12,2]],[[19,2],[13,1],[16,2]],[[20,2],[1,1]],[[21,2],[22,2],['f1',1]],
+ [[23,2],[18,2],[2,1]],[[24,2],[5,1],[3,1]],[[9,2],[7,1],[14,2]],[[10,1],[6,2],[4,2]],
+ [[20,2],[17,1],['f3',1]],[[11,2],[8,2],[19,1]],[[22,1],[13,1],[12,1]],[[21,1],[23,1],[15,1]]
+];
 const DEF={};[...PRACTICE.map(d=>({...d,k:'practice'})),...ACTIVE.map(d=>({...d,k:'active'})),...TRAPS.map(d=>({...d,k:'trap'}))].forEach(d=>DEF[d.id]=d);
 const TH={};THREATS.forEach(t=>TH[t.id]=t);const FA={};FALSES.forEach(f=>FA[f.id]=f);
 
@@ -429,7 +440,7 @@ const card=uid=>DEF[S.cards[uid]];
 
 function newRun(mode){
  rnd=mode==='demo'?mulberry(20261221):mulberry((Date.now()^Math.floor(Math.random()*1e9))>>>0);
- S={mode,sprint:1,lives:3,budget:5,carry:0,damage:0,disc:2,cards:{},deck:[],discard:[],removed:[],hand:[],slots:Array(8).fill(null),desk:[],wseq:0,last:{},owner:{},free:{},monitor:false,pending:[],stats:{blocked:0,contained:0,through:0,fa:0,habits:0,traps:0,survived:0},over:false};
+ S={mode,demo:mode==='demo',mistakes:0,sprint:1,lives:3,budget:5,carry:0,damage:0,disc:2,cards:{},deck:[],discard:[],removed:[],hand:[],slots:Array(8).fill(null),desk:[],wseq:0,last:{},owner:{},free:{},monitor:false,pending:[],stats:{blocked:0,contained:0,through:0,fa:0,habits:0,traps:0,survived:0,mt:{}},over:false};
  let u=0;const ids=[];PRACTICE.forEach(d=>{ids.push(d.id,d.id)});ACTIVE.forEach(d=>ids.push(d.id));TRAPS.forEach(d=>ids.push(d.id));
  ids.forEach(id=>{const uid='c'+(u++);S.cards[uid]=id;S.deck.push(uid)});shuffle(S.deck);
  ui={pin:null,menu:null,sel:null,phase:'play',report:null,timer:null,anim:{}};undoStack=[];
@@ -452,11 +463,12 @@ function startSprint(first){
  if(S.dupCount)toast(`${S.dupCount} duplicate card${S.dupCount>1?'s':''} discarded and replaced`);
 }
 
-function drawOne(){if(!S.deck.length){if(!S.discard.length)return null;S.deck=shuffle(S.discard);S.discard=[]}return S.deck.pop()}
+function drawOne(){if(!S.deck.length){if(!S.discard.length)return null;if(S.demo)S.discard.sort((a,b)=>+a.slice(1)-+b.slice(1));S.deck=shuffle(S.discard);S.discard=[]}return S.deck.pop()}
 function isDup(uid){const id=S.cards[uid];return S.slots.some(c=>c&&S.cards[c.uid]===id)||S.hand.some(h=>S.cards[h]===id)}
 function refill(){let guard=0;while(S.hand.length<6&&guard++<200){const u=drawOne();if(u===null)break;if(isDup(u)){S.discard.push(u);S.dupCount++;continue}S.hand.push(u);S.newCards.push(u)}}
 
 function addWarnings(){
+ if(S.demo){(DEMO[S.sprint-1]||[]).forEach(([id,cd])=>{if(typeof id==='string')S.desk.push({wid:++S.wseq,fa:id,cd,str:FA[id].str+bonus(),acc:false});else S.desk.push({wid:++S.wseq,tid:id,cd,str:TH[id].str+bonus(),acc:false})});return}
  const s=season();let n;
  if(s===1)n=S.sprint===1?1:(rnd()<.5?1:2);else if(s===2)n=2;else if(s===3)n=rnd()<.5?2:3;else n=3+Math.floor((s-4)/2);
  const p1=s===1?0:s===2?1/3:s===3?.4:.5;
@@ -545,8 +557,8 @@ function doEnd(){
   const match=S.slots.map((c,i)=>({c,i})).filter(o=>o.c&&card(o.c.uid).k==='practice'&&card(o.c.uid).prot.some(p=>t.types.includes(p)));
   const total=match.reduce((a,o)=>a+counted(o.c),0);const row={kind:'threat',t,str:w.str,total,acc:w.acc,contrib:match.map(o=>({uid:o.c.uid,v:counted(o.c)}))};
   if(total>=w.str){row.res='blocked';row.by=match.map(o=>o.c.uid);match.forEach(o=>{addPip(o.c,hab);block.push(o.c.uid)});S.stats.blocked++}
-  else if(total>0||w.acc){row.res='contained';row.dmg=w.str-total;S.damage+=row.dmg;row.by=match.map(o=>o.c.uid);S.stats.contained++}
-  else{row.res='through';S.lives--;S.stats.through++;
+  else if(total>0||w.acc){row.res='contained';row.dmg=w.str-total;S.damage+=row.dmg;row.by=match.map(o=>o.c.uid);S.stats.contained++;mistake(t.types)}
+  else{row.res='through';if(!S.demo)S.lives--;S.stats.through++;mistake(t.types);
    S.slots.forEach((c,i)=>{if(!c)return;const d=card(c.uid);if(d.k==='trap'&&d.prot.some(p=>t.types.includes(p))){fade.push(c.uid);S.pending.push({kind:'trap',how:'exposed',id:d.id,uid:c.uid,slot:i})}})}
   rows.push(row);
  }
@@ -554,18 +566,20 @@ function doEnd(){
   const sums={};S.slots.forEach(c=>{if(!c)return;const d=card(c.uid);if(d.k!=='practice')return;sums[d.area]=(sums[d.area]||0)+counted(c)});
   const ok=Object.keys(sums).filter(a=>sums[a]>=2);const total=ok.length;const row={kind:'finale',total,areas:ok,str:3,sums};
   if(total>=3){row.res='blocked';S.slots.forEach(c=>{if(c&&card(c.uid).k==='practice'&&ok.includes(card(c.uid).area)){addPip(c,hab);block.push(c.uid)}});S.stats.blocked++}
-  else if(total>0){row.res='contained';row.dmg=3-total;S.damage+=row.dmg;S.stats.contained++}
-  else{row.res='through';S.lives--;S.stats.through++}
+  else if(total>0){row.res='contained';row.dmg=3-total;S.damage+=row.dmg;S.stats.contained++;mistake(['FIN'])}
+  else{row.res='through';if(!S.demo)S.lives--;S.stats.through++;mistake(['FIN'])}
   rows.push(row);
  }
  const faded=[];
  if(!S.monitor)S.slots.forEach((c,i)=>{if(c&&!c.habit&&c.pips===0&&!fade.includes(c.uid)){fade.push(c.uid);const d=card(c.uid);if(d.k==='trap')S.pending.push({kind:'trap',how:'faded',id:d.id,uid:c.uid,slot:i});else faded.push(c.uid)}});
  S.pending.filter(p=>p.how!=='discarded'||true).forEach(p=>rows.push(p));
- if(S.lives<=0){S.over=true}else S.stats.survived=S.sprint;
+ if(S.demo){S.stats.survived=S.sprint;if(S.sprint>=DEMO_SPRINTS)S.over=true}else if(S.lives<=0){S.over=true}else S.stats.survived=S.sprint;
  ui.report={rows,faded,hab,sprint:S.sprint,finale:isFinale()};
  ui.anim={strike,block,fade};ui.phase='resolving';render();
  clearTimeout(ui.timer);ui.timer=setTimeout(commit,matchMedia('(prefers-reduced-motion: reduce)').matches?50:1700);
 }
+function mistake(types){S.mistakes++;types.forEach(t=>S.stats.mt[t]=(S.stats.mt[t]||0)+1)}
+function endDemo(){ui.phase='over';clearTimeout(ui.timer);render()}
 function commit(){
  if(ui.phase!=='resolving')return;clearTimeout(ui.timer);
  const fade=ui.anim.fade||[];
@@ -603,11 +617,11 @@ function render(){
  if(ui.phase==='menu'){stage.innerHTML=menuHTML();bindMenu();return}
  if(ui.phase==='over'){stage.innerHTML=overHTML();stage.querySelector('#toMenu').onclick=()=>{ui.phase='menu';render()};return}
  const s=season(),inS=(S.sprint-1)%4+1;
- const hearts=[0,1,2].map(i=>i<S.lives?icon('heart','full'):icon('broken','lost')).join('')+`<span class="lc">${Math.max(0,S.lives)}/3</span>`;
+ const hearts=S.demo?`${icon('alert','mk')}<span class="lc">${S.mistakes}</span><span class="mkl">mistake${S.mistakes===1?'':'s'}</span>`:[0,1,2].map(i=>i<S.lives?icon('heart','full'):icon('broken','lost')).join('')+`<span class="lc">${Math.max(0,S.lives)}/3</span>`;
  stage.innerHTML=`
  <div id="top"><span class="logo">TESTING <span>RUSH</span></span>${S.mode==='demo'?'<span class="demo">Demo</span>':''}
-  <span class="stat">Season <b>${s}</b> · sprint <b>${inS}</b>/4</span>${isFinale()?'<span class="finale">Season finale this sprint: Big update day</span>':''}
-  <span class="sp"></span><span class="stat lives" title="Lives">${hearts}</span>
+  <span class="stat">Season <b>${s}</b> · sprint <b>${inS}</b>/4</span>${S.demo?`<span class="stat">Demo sprint <b>${S.sprint}</b>/${DEMO_SPRINTS}</span>`:''}${isFinale()?'<span class="finale">Season finale this sprint: Big update day</span>':''}
+  <span class="sp"></span><span class="stat lives" title="${S.demo?'Mistakes: threats contained or reached production':'Lives'}">${hearts}</span>${S.demo?`<button class="tb" id="endDemo" title="End the demo and see the results so far">End</button>`:''}
   <button class="tb" id="rbBtn">${icon('book')}Rulebook</button><button class="tb" id="undoBtn" ${undoStack.length&&ui.phase==='play'?'':'disabled'}>${icon('undo')}Undo</button><button class="tb" id="quitBtn">${icon('menu')}Menu</button></div>
  <div class="zone" id="desk"><span class="ztag">WARNINGS</span><div class="row">${S.desk.length?S.desk.map(warnHTML).join(''):'<span class="empty">No warnings on the desk.</span>'}</div></div>
  <div class="zone dimmable" id="table" data-drop="table"><span class="ztag">TABLE</span><div id="slots">${S.slots.map((c,i)=>`<div class="slot dimmable" data-slot="${i}" data-drop="slot">${c?`<div class="tcard dimmable${(ui.anim.pop||[]).includes(c.uid)?' pop':''}${(ui.anim.block||[]).includes(c.uid)?' shield pop':''}${(ui.anim.fade||[]).includes(c.uid)?' fading':''}${ui.sel&&ui.sel.picked.includes(i)?' valid':''}" data-tslot="${i}" data-drop="tcard">${cardHTML(c.uid,{c})}</div>`:''}</div>`).join('')}</div></div>
@@ -672,11 +686,15 @@ function overHTML(){
  S.slots.forEach(c=>{if(!c)return;const d=card(c.uid);if(d.k!=='practice')return;sums[d.area]=(sums[d.area]||0)+counted(c)});
  const rate=sh=>sh>.85?['F','Fully achieved']:sh>.5?['L','Largely achieved']:sh>.15?['P','Partially achieved']:['N','Not achieved'];
  return `<div class="ov" style="background:#14161a"><div class="panel" style="max-width:1100px">
- <h2>Run over</h2><p class="sub">Three problems reached production. You survived <b>${st.survived}</b> sprint${st.survived===1?'':'s'} and reached season ${Math.floor((S.sprint-1)/4)+1}.</p>
- <div class="kpis"><div><b>${st.survived}</b>sprints survived</div><div><b>${st.blocked}</b>threats blocked</div><div><b>${st.contained}</b>contained</div><div><b>${st.through}</b>reached production</div><div><b>${st.habits}</b>Habits formed</div></div>
- <p class="sub" style="margin-top:10px">False alarms seen: ${st.fa} · Traps revealed: ${st.traps}</p>
- <h3>Maturity board</h3><p class="sub" style="margin:0">Each area rated on the TMMi scale from the cards on your table at the end. TMMi Level 2 needs every area at least Largely achieved (pp. 15, 21–22).</p>
+ ${S.demo?`<h2>${st.survived>=DEMO_SPRINTS?'Demo complete':'Demo ended'}</h2><p class="sub">You played <b>${st.survived}</b> of ${DEMO_SPRINTS} sprints and made <b>${S.mistakes}</b> mistake${S.mistakes===1?'':'s'} (threats contained or reached production).</p>
+ <div class="kpis"><div><b>${st.survived}</b>sprints played</div><div><b>${st.blocked}</b>threats blocked</div><div><b>${st.contained}</b>contained</div><div><b>${st.through}</b>reached production</div><div><b>${S.mistakes}</b>mistakes in total</div></div>
+ ${S.mistakes?`<p class="sub" style="margin-top:10px">Mistakes by problem type: ${Object.entries(st.mt).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`${t==='FIN'?'Season finale':TYPES[t].name} ${n}`).join(' · ')}</p>`:''}`
+ :`<h2>Run over</h2><p class="sub">Three problems reached production. You survived <b>${st.survived}</b> sprint${st.survived===1?'':'s'} and reached season ${Math.floor((S.sprint-1)/4)+1}.</p>
+ <div class="kpis"><div><b>${st.survived}</b>sprints survived</div><div><b>${st.blocked}</b>threats blocked</div><div><b>${st.contained}</b>contained</div><div><b>${st.through}</b>reached production</div><div><b>${st.habits}</b>Habits formed</div></div>`}
+ <p class="sub" style="margin-top:10px">False alarms seen: ${st.fa} · Traps revealed: ${st.traps}${S.demo?` · Habits formed: ${st.habits}`:''}</p>
+ <h3>Maturity board <span style="font-size:15px;font-weight:600;color:#8a847a">game estimate</span></h3><p class="sub" style="margin:0">Each area rated on the TMMi scale from the cards on your table at the end. TMMi Level 2 needs every area at least Largely achieved (pp. 15, 21–22).</p>
  <div class="board">${Object.entries(AREAS).map(([k,a])=>{const sh=(sums[k]||0)/max[k];const [r,n]=rate(sh);return `<div style="--c:${a.c}"><span class="mini" style="--c:${a.c}">${icon(a.icon)}${a.name}</span><b style="margin-top:6px">${r}</b>${n} · ${sums[k]||0} of ${max[k]}</div>`}).join('')}</div>
+ <p style="font-size:13.5px;color:#8a847a;margin:12px 0 0">Note: budget, lives, pips and protection are game mechanics for learning. This board is a game estimate, not an official TMMi assessment.</p>
  <div class="pfoot"><span></span><button class="btn red" id="toMenu">Back to menu</button></div></div></div>`
 }
 
@@ -717,10 +735,10 @@ function showReport(){
  const chip=(n,c,ic,l)=>n?`<span class="chip" style="background:${c}">${icon(ic)}${n} ${l}</span>`:'';
  const ov=document.createElement('div');ov.className='ov';ov.id='reportOv';
  ov.innerHTML=`<div class="panel rep"><h2>Sprint ${R.sprint} report</h2>
- <div class="rsum">${chip(cnt.blocked,'var(--ok)','shield','blocked')}${chip(cnt.contained,'var(--warn)','alert','contained')}${chip(cnt.through,'var(--red)','broken','reached production')}${chip(cnt.false,'#8a847a','dshield','false alarm'+(cnt.false>1?'s':''))}<span class="lv">${hearts}&nbsp;${Math.max(0,S.lives)}/3</span></div>
+ <div class="rsum">${chip(cnt.blocked,'var(--ok)','shield','blocked')}${chip(cnt.contained,'var(--warn)','alert','contained')}${chip(cnt.through,'var(--red)','broken','reached production')}${chip(cnt.false,'#8a847a','dshield','false alarm'+(cnt.false>1?'s':''))}${S.demo?`<span class="lv">Mistakes so far: ${S.mistakes}</span>`:`<span class="lv">${hearts}&nbsp;${Math.max(0,S.lives)}/3</span>`}</div>
  ${R.rows.length?'':'<p class="rnote">Nothing struck this sprint.</p>'}${S.damage&&!S.over?`<p class="rnote">Firefighting: next sprint's budget drops by <b>${S.damage}</b>.</p>`:''}
  ${rows}${extra.map(e=>`<div class="rrow"><div class="rbadge b-info">${icon(e[0])}${e[1].toUpperCase()}</div><div class="d" style="font-size:18px">${e[2]}</div><span></span><span></span></div>`).join('')}
- <div class="rfoot"><span class="rnote">${S.over?'All three lives are gone.':''}</span><button class="btn red" id="nextBtn">${S.over?'See results':'Next sprint'}</button></div></div>`;
+ <div class="rfoot"><span class="rnote">${S.over?(S.demo?'That was the last demo sprint.':'All three lives are gone.'):''}</span><button class="btn red" id="nextBtn">${S.over?'See results':'Next sprint'}</button></div></div>`;
  stage.appendChild(ov);
  ov.querySelectorAll('[data-why]').forEach(b=>b.onclick=()=>{const w=ov.querySelector('#why'+b.dataset.why);w.hidden=!w.hidden;b.textContent=w.hidden?'Why?':'Hide'});
  ov.querySelector('#nextBtn').onclick=()=>{ov.remove();nextSprint()};
@@ -749,7 +767,8 @@ function rulebook(){
  <h3>Traps</h3><p>Some cards look like practices but protect against nothing. They are revealed when a threat they seem to cover reaches production, when they fade, or when you remove or discard them.</p>
  <h3>Season finale</h3><p>From season 2, the last sprint of each season ends with Big update day: you need at least 3 areas whose practice cards count 2 or more together.</p>
  <h3>Problem types</h3>${typesT}<h3>Practice cards</h3>${cardsT}<h3>Active cards</h3>${actT}
- <p class="sub" style="margin-top:14px">TMMi references: TMMi Framework model V2.0, TMMi Foundation, 2026.</p></div>`,[{t:'Close',c:'ghost'}],true);
+ <h3>Demo mode</h3><p>20 sprints with no lives and a fixed order of cards and warnings. Every threat that is contained or reaches production counts as a mistake. The End button stops the demo and shows the results so far.</p>
+ <p class="sub" style="margin-top:14px">TMMi references: TMMi Framework model V2.0, TMMi Foundation, 2026.</p><p style="font-size:13.5px;color:#8a847a;margin:4px 0 0">Note: budget, lives, pips and protection are game mechanics for learning, not part of TMMi's official assessment method.</p></div>`,[{t:'Close',c:'ghost'}],true);
 }
 function toast(t){const el=stage.querySelector('#toast');if(!el)return;el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2200)}
 function shakeBudget(){const b=stage.querySelector('#budgetBox');b?.animate([{transform:'translateX(0)'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'translateX(0)'}],{duration:300})}
@@ -782,6 +801,7 @@ function bindPlay(){
  stage.querySelector('#undoBtn').onclick=undo;
  stage.querySelector('#quitBtn').onclick=()=>modal('<h2>Quit this run?</h2><p class="sub">The run ends and you return to the menu. Nothing is saved.</p>',[{t:'Keep playing',c:'ghost'},{t:'Quit to menu',c:'red',f:()=>{ui.phase='menu';render()}}]);
  stage.querySelector('#endBtn').onclick=askEnd;
+ stage.querySelector('#endDemo')&&(stage.querySelector('#endDemo').onclick=endDemo);
  stage.querySelectorAll('.warn').forEach(el=>el.addEventListener('click',()=>{if(drag||ui.phase!=='play')return;warnModal(S.desk.find(w=>w.wid===+el.dataset.warn))}));
  stage.querySelectorAll('.hc').forEach(el=>{
   el.addEventListener('pointerenter',()=>{if(!ui.pin&&!drag)showPreview(el.dataset.hand,el)});
