@@ -247,6 +247,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 .board div{background:#fff;border-radius:10px;padding:10px 12px;border-top:6px solid var(--c)}
 .board b{font-family:"Saira Condensed",sans-serif;font-size:34px;line-height:1;display:block}
 .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.kpis.demo-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
 .kpis div{background:#fff;border-radius:10px;padding:10px 12px;font-size:14px;color:#5d5850}
 .kpis b{display:block;font-family:"Saira Condensed",sans-serif;font-size:38px;color:#1b1b1f;line-height:1}
 .rep{max-width:1220px}
@@ -432,6 +433,7 @@ let rnd=Math.random;
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
 /* ================= STATE ================= */
+let runStartedAt=0, runEndedAt=null;
 let S=null, undoStack=[], ui={pin:null,menu:null,sel:null,phase:'menu',report:null,timer:null,anim:{}};
 const stage=document.getElementById('stage');
 const season=()=>Math.floor((S.sprint-1)/4)+1;
@@ -440,6 +442,7 @@ const isFinale=()=>season()>=2&&S.sprint%4===0;
 const card=uid=>DEF[S.cards[uid]];
 
 function newRun(mode){
+ runStartedAt=performance.now();runEndedAt=null;
  rnd=mode==='demo'?mulberry(20261221):mulberry((Date.now()^Math.floor(Math.random()*1e9))>>>0);
  S={mode,demo:mode==='demo',mistakes:0,sprint:1,lives:3,budget:5,carry:0,damage:0,disc:2,cards:{},deck:[],discard:[],removed:[],hand:[],slots:Array(8).fill(null),desk:[],wseq:0,last:{},owner:{},free:{},monitor:false,pending:[],stats:{blocked:0,contained:0,through:0,fa:0,habits:0,traps:0,survived:0,mt:{}},over:false};
  let u=0;const ids=[];PRACTICE.forEach(d=>{ids.push(d.id,d.id)});ACTIVE.forEach(d=>ids.push(d.id));TRAPS.forEach(d=>ids.push(d.id));
@@ -580,7 +583,9 @@ function doEnd(){
  clearTimeout(ui.timer);ui.timer=setTimeout(commit,matchMedia('(prefers-reduced-motion: reduce)').matches?50:1700);
 }
 function mistake(types){S.mistakes++;types.forEach(t=>S.stats.mt[t]=(S.stats.mt[t]||0)+1)}
-function endDemo(){ui.phase='over';clearTimeout(ui.timer);render()}
+function finishRun(){if(runEndedAt===null)runEndedAt=performance.now();ui.phase='over';clearTimeout(ui.timer);render()}
+function timeSpent(){const seconds=Math.max(0,Math.floor(((runEndedAt??performance.now())-runStartedAt)/1000));return `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`}
+function endDemo(){finishRun()}
 function commit(){
  if(ui.phase!=='resolving')return;clearTimeout(ui.timer);
  const fade=ui.anim.fade||[];
@@ -588,7 +593,7 @@ function commit(){
  S.slots=S.slots.map(c=>{if(c&&fade.includes(c.uid)){const d=card(c.uid);if(d.k==='trap'){S.removed.push(c.uid);S.stats.traps++}else S.discard.push(c.uid);return null}return c});
  ui.anim={};ui.phase='report';render();
 }
-function nextSprint(){if(S.over){ui.phase='over';render();return}S.sprint++;ui.phase='play';ui.report=null;startSprint(false)}
+function nextSprint(){if(S.over){finishRun();return}S.sprint++;ui.phase='play';ui.report=null;startSprint(false)}
 
 /* ================= RENDER ================= */
 function cardHTML(uid,opt={}){
@@ -678,9 +683,20 @@ function posterSVG(){return `<svg class="poster" viewBox="0 0 860 900" preserveA
   ${[['#f5c400',540,330,-8],['#3d8bff',620,300,4],['#ff4f9a',700,330,14]].map(([c,x,y,r])=>`<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-50" y="-70" width="100" height="140" rx="10" fill="#fbf9f4"/><rect x="-50" y="52" width="100" height="18" rx="0" fill="${c}"/><rect x="-36" y="-50" width="60" height="8" rx="4" fill="#1b1b1f"/><rect x="-36" y="-36" width="44" height="8" rx="4" fill="#1b1b1f"/><rect x="-36" y="26" width="18" height="6" rx="3" fill="#1b1b1f"/><rect x="-14" y="26" width="18" height="6" rx="3" fill="#1b1b1f"/><rect x="8" y="26" width="18" height="6" rx="3" fill="none" stroke="#1b1b1f" stroke-width="2"/></g>`).join('')}
  </g></svg>`}
 function bindMenu(){
- stage.querySelector('#mPlay').onclick=()=>newRun('play');
- stage.querySelector('#mDemo').onclick=()=>newRun('demo');
+ stage.querySelector('#mPlay').onclick=()=>quickStart('play');
+ stage.querySelector('#mDemo').onclick=()=>quickStart('demo');
  stage.querySelector('#mRules').onclick=rulebook;
+}
+function quickStart(mode){
+ const demo=mode==='demo';
+ modal(`<h2>How to play</h2><p class="sub">${demo?'Demo mode: 20 sprints. Partly through and reached-production threats count as mistakes.':'Play mode: survive as many sprints as possible with 3 lives.'}</p>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0">
+  <section style="padding:16px;background:#fff;border-radius:12px"><h3 style="margin:0 0 6px">1. Read the warnings</h3><p style="margin:0;font-size:18px">Click a warning to read the document. Identify the problem and check when it will strike.</p></section>
+  <section style="padding:16px;background:#fff;border-radius:12px"><h3 style="margin:0 0 6px">2. Play practice cards</h3><p style="margin:0;font-size:18px">Drag a card from your hand to an empty table slot. Match its protection to the warning and stay within your budget.</p></section>
+  <section style="padding:16px;background:#fff;border-radius:12px"><h3 style="margin:0 0 6px">3. Reinforce your cards</h3><p style="margin:0;font-size:18px">Drag the budget coin onto a table card to add a pip. At 3 pips it becomes a permanent Habit. Cards at 0 pips can fade.</p></section>
+  <section style="padding:16px;background:#fff;border-radius:12px"><h3 style="margin:0 0 6px">4. End the sprint</h3><p style="margin:0;font-size:18px">Click End Sprint and review the report. Use Why? to learn what happened, then continue to the next sprint.</p></section>
+ </div><p class="sub" style="margin:0">You can open the Rulebook at any time, discard up to two hand cards per sprint, and use Undo for most moves. Some cards are traps and some warnings are false alarms.</p>
+ `,[{t:'Back',c:'ghost'},{t:demo?'Start demo':'Start play',c:'red',f:()=>newRun(mode)}],true);
 }
 function overHTML(){
  const st=S.stats;const max={TPS:9,IH:3,TPL:12,TMC:9,TDE:12,TEV:9};const sums={};
@@ -688,7 +704,7 @@ function overHTML(){
  const rate=sh=>sh>.85?['F','Fully achieved']:sh>.5?['L','Largely achieved']:sh>.15?['P','Partially achieved']:['N','Not achieved'];
  return `<div class="ov" style="background:#14161a"><div class="panel" style="max-width:1100px">
  ${S.demo?`<h2>${st.survived>=DEMO_SPRINTS?'Demo complete':'Demo ended'}</h2><p class="sub">You played <b>${st.survived}</b> of ${DEMO_SPRINTS} sprints and made <b>${S.mistakes}</b> mistake${S.mistakes===1?'':'s'} (threats partly through or reached production).</p>
- <div class="kpis"><div><b>${st.survived}</b>sprints played</div><div><b>${st.blocked}</b>threats blocked</div><div><b>${st.contained}</b>partly through</div><div><b>${st.through}</b>reached production</div><div><b>${S.mistakes}</b>mistakes in total</div></div>
+ <div class="kpis demo-kpis"><div><b>${st.survived}</b>sprints played</div><div><b>${st.blocked}</b>threats blocked</div><div><b>${st.contained}</b>partly through</div><div><b>${st.through}</b>reached production</div><div><b>${S.mistakes}</b>mistakes in total</div><div><b>${timeSpent()}</b>time spent (min:sec)</div></div>
  ${S.mistakes?`<p class="sub" style="margin-top:10px">Mistakes by problem type: ${Object.entries(st.mt).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`${t==='FIN'?'Season finale':TYPES[t].name} ${n}`).join(' · ')}</p>`:''}`
  :`<h2>Run over</h2><p class="sub">Three problems reached production. You survived <b>${st.survived}</b> sprint${st.survived===1?'':'s'} and reached season ${Math.floor((S.sprint-1)/4)+1}.</p>
  <div class="kpis"><div><b>${st.survived}</b>sprints survived</div><div><b>${st.blocked}</b>threats blocked</div><div><b>${st.contained}</b>partly through</div><div><b>${st.through}</b>reached production</div><div><b>${st.habits}</b>Habits formed</div></div>`}
@@ -901,3 +917,4 @@ render();
 </script>
 </body>
 </html>
+
