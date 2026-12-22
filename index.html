@@ -44,10 +44,11 @@ button{font:inherit;cursor:pointer;color:inherit}
 
 <style>
 /* top bar */
-#top{position:absolute;left:0;top:0;width:1600px;height:68px;display:flex;align-items:center;gap:22px;padding:0 24px;background:#121417;border-bottom:3px solid var(--red)}
+#top{position:absolute;left:0;top:0;width:1600px;height:68px;display:flex;align-items:center;gap:14px;padding:0 24px;background:#121417;border-bottom:3px solid var(--red)}
 #top .logo{font-family:"Saira Condensed",sans-serif;font-weight:800;font-style:italic;font-size:32px;letter-spacing:.01em}
 #top .logo span{color:var(--red)}
 #top .sp{flex:1}
+#top>*{flex-shrink:0;white-space:nowrap}
 .stat{display:flex;align-items:center;gap:8px;font-size:19px;color:#d9dce1}
 .stat b{font-family:"Saira Condensed",sans-serif;font-size:26px;color:var(--ink)}
 .lives{display:flex;align-items:center;gap:4px}
@@ -55,7 +56,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 .lives .ic.full{fill:var(--red)}
 .lives .ic.lost{color:#4a4e55}
 .lives .ic.mk{width:34px;height:34px;color:var(--warn)}
-.lives .mkl{font-size:17px;color:#a7adb6;margin-left:4px}
+.lives .mkl{font-size:14px;line-height:1.05;color:#a7adb6;margin-left:6px} .lives .mkc{display:flex;align-items:center;margin-right:8px} .lives .ic.mk2{width:34px;height:34px;color:var(--red)}
 .lives .lc{font-family:"Saira Condensed",sans-serif;font-weight:800;font-size:36px;margin-left:8px;color:var(--ink)}
 .tb{background:#24272c;border:1px solid #ffffff22;border-radius:9px;padding:6px 14px;min-height:42px;font-size:17px;display:flex;align-items:center;gap:6px}
 .tb:disabled{opacity:.35;cursor:not-allowed}
@@ -93,7 +94,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 .cd{display:flex;gap:4px;align-items:center;color:#3a3530}
 .cd.now{color:#fff;background:var(--red);border-radius:6px;padding:1px 8px}
 .acc{position:absolute;right:8px;top:36px;background:#2c2060;color:#fff;font-size:13px;font-weight:600;border-radius:6px;padding:2px 8px}
-.acc:hover::after{content:"Accepted risk: when it strikes it can at most be Contained, so in Play no life is lost. Next sprint's budget still drops by its strength minus your protection.";position:absolute;right:0;top:calc(100% + 6px);width:260px;background:#121417;color:#fff;font-size:13.5px;font-weight:500;line-height:1.3;padding:8px 10px;border-radius:8px;z-index:6;white-space:normal}
+.acc:hover::after{content:"Accepted risk: when it strikes it can at most be Partly through, so in Play no life is lost. Next sprint's budget still drops by its strength minus your protection.";position:absolute;right:0;top:calc(100% + 6px);width:260px;background:#121417;color:#fff;font-size:13.5px;font-weight:500;line-height:1.3;padding:8px 10px;border-radius:8px;z-index:6;white-space:normal}
 .warn.valid{box-shadow:0 0 0 4px var(--gold)}
 .warn.over{box-shadow:0 0 0 6px var(--gold);transform:translateY(-4px)}
 .warn.strike{animation:strike .9s ease-in-out}
@@ -374,7 +375,7 @@ const ACTIVE=[
  {id:'a5',area:'IH',title:'Management backs testing',eff:'+2 budget this sprint.',tgt:'budget',cost:0,ref:'IH P1.4 · p. 68',how:'Drop on the budget.'},
  {id:'a6',area:'TPS',title:'Share the test policy',eff:'+1 pip to up to 3 cards from different areas.',tgt:'pick3',cost:2,ref:'TPS P1.3 · p. 29',how:'Drop on a table card, then pick up to 2 more.'},
  {id:'a7',area:'TPL',title:'Re-plan with the team',eff:'+1 sprint on a warning\'s countdown.',tgt:'warning',cost:1,ref:'TPL G5 · P5.1–P5.2 · p. 42',how:'Drop on a warning.'},
- {id:'a8',area:'TPL',title:'Accept a known risk',eff:'When this threat strikes, it can at most be Contained.',tgt:'warning',cost:1,ref:'TPL P2.1 · p. 35',how:'Drop on a warning.'}
+ {id:'a8',area:'TPL',title:'Accept a known risk',eff:'When this threat strikes, it can at most be Partly through.',tgt:'warning',cost:1,ref:'TPL P2.1 · p. 35',how:'Drop on a warning.'}
 ];
 const TRAPS=[
  {id:'t1',area:'TPL',title:'Get the test plan signed',line:'Management signs off on the test plan.',prot:['NS'],cost:1,lesson:'A signature shows agreement, not that anyone follows the plan.'},
@@ -517,7 +518,7 @@ function applyActive(uid,target){
  if(d.id==='a4'){S.monitor=true;toast('Cards at 0 pips won\'t fade this sprint')}
  if(d.id==='a5'){S.budget+=2;toast('+2 budget this sprint')}
  if(d.id==='a7'){const w=S.desk.find(x=>x.wid===target.wid);w.cd++;toast('Countdown +1 sprint')}
- if(d.id==='a8'){const w=S.desk.find(x=>x.wid===target.wid);w.acc=true;toast('Risk accepted: at most Contained')}
+ if(d.id==='a8'){const w=S.desk.find(x=>x.wid===target.wid);w.acc=true;toast('Risk accepted: at most Partly through')}
  ui.pin=null;ui.anim={pop};render();return true;
 }
 function finishSelect(){
@@ -595,7 +596,7 @@ function cardHTML(uid,opt={}){
  const pips=c?c.pips:0,habit=c&&c.habit;const big=opt.big?' big':'';
  const risk=c&&!habit&&c.pips===0&&!S?.monitor;
  let mid='';
- if(d.k==='active'){mid=`<div class="eff">${d.eff}</div>${opt.big?`<div class="line">${d.how}</div>`:''}${opt.big&&d.id==='a8'?'<div class="tipbox"><b>Contained</b> means the threat gets through only partly: in Play no life is lost. Next sprint\'s budget still drops by its strength minus your protection.</div>':''}`}
+ if(d.k==='active'){mid=`<div class="eff">${d.eff}</div>${opt.big?`<div class="line">${d.how}</div>`:''}${opt.big&&d.id==='a8'?'<div class="tipbox"><b>Partly through</b> means the threat gets through only partly: in Play no life is lost. Next sprint\'s budget still drops by its strength minus your protection.</div>':''}`}
  else{mid=`<div class="line">${d.line}</div><div class="prot"><div class="plabel">Protects against</div>${d.prot.map(p=>`<div class="pt">${icon(TYPES[p].icon)}${TYPES[p].name}</div>`).join('')}</div>${d.passive?`<div class="pas">Passive: ${opt.big?d.passive:d.passiveShort}</div>`:''}`}
  const tip=c&&c.skip&&!habit?'Reinforced: won\'t lose a pip this sprint':'';
  const bot=d.k==='active'?'':`<div class="pips" ${tip?`data-tip="${tip}"`:''}>${[0,1,2].map(i=>`<i class="${i<pips||habit?'on':''}"></i>`).join('')}${habit?`<span class="hab">${icon('lock')}</span>`:''}</div>${risk?'<div class="rtag">fades this sprint</div>':''}`;
@@ -617,11 +618,11 @@ function render(){
  if(ui.phase==='menu'){stage.innerHTML=menuHTML();bindMenu();return}
  if(ui.phase==='over'){stage.innerHTML=overHTML();stage.querySelector('#toMenu').onclick=()=>{ui.phase='menu';render()};return}
  const s=season(),inS=(S.sprint-1)%4+1;
- const hearts=S.demo?`${icon('alert','mk')}<span class="lc">${S.mistakes}</span><span class="mkl">mistake${S.mistakes===1?'':'s'}</span>`:[0,1,2].map(i=>i<S.lives?icon('heart','full'):icon('broken','lost')).join('')+`<span class="lc">${Math.max(0,S.lives)}/3</span>`;
+ const hearts=S.demo?`<span class="mkc" title="Threats partly through (counted as mistakes)">${icon('alert','mk')}<span class="lc">${S.stats.contained}</span><span class="mkl">partly<br>through</span></span><span class="mkc" title="Threats that reached production (counted as mistakes)">${icon('broken','mk2')}<span class="lc">${S.stats.through}</span><span class="mkl">reached<br>production</span></span>`:[0,1,2].map(i=>i<S.lives?icon('heart','full'):icon('broken','lost')).join('')+`<span class="lc">${Math.max(0,S.lives)}/3</span>`;
  stage.innerHTML=`
  <div id="top"><span class="logo">TESTING <span>RUSH</span></span>${S.mode==='demo'?'<span class="demo">Demo</span>':''}
-  <span class="stat">Season <b>${s}</b> · sprint <b>${inS}</b>/4</span>${S.demo?`<span class="stat">Demo sprint <b>${S.sprint}</b>/${DEMO_SPRINTS}</span>`:''}${isFinale()?'<span class="finale">Season finale this sprint: Big update day</span>':''}
-  <span class="sp"></span><span class="stat lives" title="${S.demo?'Mistakes: threats contained or reached production':'Lives'}">${hearts}</span>${S.demo?`<button class="tb" id="endDemo" title="End the demo and see the results so far">End</button>`:''}
+  ${S.demo?`<span class="stat">Sprint <b>${S.sprint}</b>/${DEMO_SPRINTS} · season <b>${s}</b></span>`:`<span class="stat">Season <b>${s}</b> · sprint <b>${inS}</b>/4</span>`}${isFinale()?'<span class="finale" title="Season finale this sprint: Big update day">Finale: Big update day</span>':''}
+  <span class="sp"></span><span class="stat lives" title="${S.demo?'Mistakes: threats partly through or reached production':'Lives'}">${hearts}</span>${S.demo?`<button class="tb" id="endDemo" title="End the demo and see the results so far">End</button>`:''}
   <button class="tb" id="rbBtn">${icon('book')}Rulebook</button><button class="tb" id="undoBtn" ${undoStack.length&&ui.phase==='play'?'':'disabled'}>${icon('undo')}Undo</button><button class="tb" id="quitBtn">${icon('menu')}Menu</button></div>
  <div class="zone" id="desk"><span class="ztag">WARNINGS</span><div class="row">${S.desk.length?S.desk.map(warnHTML).join(''):'<span class="empty">No warnings on the desk.</span>'}</div></div>
  <div class="zone dimmable" id="table" data-drop="table"><span class="ztag">TABLE</span><div id="slots">${S.slots.map((c,i)=>`<div class="slot dimmable" data-slot="${i}" data-drop="slot">${c?`<div class="tcard dimmable${(ui.anim.pop||[]).includes(c.uid)?' pop':''}${(ui.anim.block||[]).includes(c.uid)?' shield pop':''}${(ui.anim.fade||[]).includes(c.uid)?' fading':''}${ui.sel&&ui.sel.picked.includes(i)?' valid':''}" data-tslot="${i}" data-drop="tcard">${cardHTML(c.uid,{c})}</div>`:''}</div>`).join('')}</div></div>
@@ -686,11 +687,11 @@ function overHTML(){
  S.slots.forEach(c=>{if(!c)return;const d=card(c.uid);if(d.k!=='practice')return;sums[d.area]=(sums[d.area]||0)+counted(c)});
  const rate=sh=>sh>.85?['F','Fully achieved']:sh>.5?['L','Largely achieved']:sh>.15?['P','Partially achieved']:['N','Not achieved'];
  return `<div class="ov" style="background:#14161a"><div class="panel" style="max-width:1100px">
- ${S.demo?`<h2>${st.survived>=DEMO_SPRINTS?'Demo complete':'Demo ended'}</h2><p class="sub">You played <b>${st.survived}</b> of ${DEMO_SPRINTS} sprints and made <b>${S.mistakes}</b> mistake${S.mistakes===1?'':'s'} (threats contained or reached production).</p>
- <div class="kpis"><div><b>${st.survived}</b>sprints played</div><div><b>${st.blocked}</b>threats blocked</div><div><b>${st.contained}</b>contained</div><div><b>${st.through}</b>reached production</div><div><b>${S.mistakes}</b>mistakes in total</div></div>
+ ${S.demo?`<h2>${st.survived>=DEMO_SPRINTS?'Demo complete':'Demo ended'}</h2><p class="sub">You played <b>${st.survived}</b> of ${DEMO_SPRINTS} sprints and made <b>${S.mistakes}</b> mistake${S.mistakes===1?'':'s'} (threats partly through or reached production).</p>
+ <div class="kpis"><div><b>${st.survived}</b>sprints played</div><div><b>${st.blocked}</b>threats blocked</div><div><b>${st.contained}</b>partly through</div><div><b>${st.through}</b>reached production</div><div><b>${S.mistakes}</b>mistakes in total</div></div>
  ${S.mistakes?`<p class="sub" style="margin-top:10px">Mistakes by problem type: ${Object.entries(st.mt).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`${t==='FIN'?'Season finale':TYPES[t].name} ${n}`).join(' · ')}</p>`:''}`
  :`<h2>Run over</h2><p class="sub">Three problems reached production. You survived <b>${st.survived}</b> sprint${st.survived===1?'':'s'} and reached season ${Math.floor((S.sprint-1)/4)+1}.</p>
- <div class="kpis"><div><b>${st.survived}</b>sprints survived</div><div><b>${st.blocked}</b>threats blocked</div><div><b>${st.contained}</b>contained</div><div><b>${st.through}</b>reached production</div><div><b>${st.habits}</b>Habits formed</div></div>`}
+ <div class="kpis"><div><b>${st.survived}</b>sprints survived</div><div><b>${st.blocked}</b>threats blocked</div><div><b>${st.contained}</b>partly through</div><div><b>${st.through}</b>reached production</div><div><b>${st.habits}</b>Habits formed</div></div>`}
  <p class="sub" style="margin-top:10px">False alarms seen: ${st.fa} · Traps revealed: ${st.traps}${S.demo?` · Habits formed: ${st.habits}`:''}</p>
  <h3>Maturity board <span style="font-size:15px;font-weight:600;color:#8a847a">game estimate</span></h3><p class="sub" style="margin:0">Each area rated on the TMMi scale from the cards on your table at the end. TMMi Level 2 needs every area at least Largely achieved (pp. 15, 21–22).</p>
  <div class="board">${Object.entries(AREAS).map(([k,a])=>{const sh=(sums[k]||0)/max[k];const [r,n]=rate(sh);return `<div style="--c:${a.c}"><span class="mini" style="--c:${a.c}">${icon(a.icon)}${a.name}</span><b style="margin-top:6px">${r}</b>${n} · ${sums[k]||0} of ${max[k]}</div>`}).join('')}</div>
@@ -712,7 +713,7 @@ function whyHTML(r){
  if(r.kind==='trap'){const d=DEF[r.id];return `<div><h4>THE CARD</h4><p><b>${d.title}</b>: ${d.line}</p><p>It claimed to protect against <b>${d.prot.map(x=>TYPES[x].name).join(', ')}</b>.</p></div><div><h4>WHY IT IS A TRAP</h4><p>${d.lesson}</p><p>A trap counts 0 towards every block.</p></div>`}
  if(r.kind==='finale'){return `<div><h4>THE CHECK</h4><p>Big update day needs breadth: at least 3 areas whose practice cards on your table count 2 or more together.</p></div><div><h4>YOUR AREAS</h4><ul>${Object.keys(AREAS).map(a=>`<li><b>${AREAS[a].name}</b>: ${r.sums[a]||0} ${(r.sums[a]||0)>=2?'<span class="on">counts</span>':'<span class="off">below 2</span>'}</li>`).join('')}</ul></div>`}
  const t=r.t;const out={blocked:`Your protection (${r.total}) was at least the strength (${r.str}), so it was <b>blocked</b>. Every card that helped gained 1 pip.`,
-  contained:`<b>Contained</b> means the threat got through only partly: your protection (${r.total}) was below its strength (${r.str}). ${S.demo?'Next':'No life was lost, but next'} sprint's budget drops by ${r.str} − ${r.total} = ${r.dmg}.${r.acc&&r.total===0?' You accepted this risk, so it could not reach production.':''}`,
+  contained:`<b>Partly through</b> means the threat got through only partly: your protection (${r.total}) was below its strength (${r.str}). ${S.demo?'Next':'No life was lost, but next'} sprint's budget drops by ${r.str} − ${r.total} = ${r.dmg}.${r.acc&&r.total===0?' You accepted this risk, so it could not reach production.':''}`,
   through:`No card on your table protected against this problem type, so it <b>reached production</b>${S.demo?'':': −1 life'}. Next sprint's budget drops by its full strength (${r.dmg}).`}[r.res];
  return `<div><h4>THE WARNING</h4>${docHTML(t,r.str)}</div><div><h4>WHAT IT WAS</h4>${t.types.map(ty=>`<p><b>${icon(TYPES[ty].icon)} ${TYPES[ty].name}</b>: ${TYPES[ty].desc}</p>`).join('')}<p>${out}</p><h4 style="margin-top:12px">CARDS THAT PROTECT AGAINST IT</h4><ul>${protList(t.types)}</ul></div>`;
 }
@@ -722,7 +723,7 @@ function showReport(){
   let badge,title,detail='',meter='<span></span>';
   if(r.kind==='false'){cnt.false++;badge=`<div class="rbadge b-false">${icon('dshield')}FALSE ALARM</div>`;title=r.title;detail=`<div class="d">Nothing was at risk.</div>`}
   else if(r.kind==='trap'){const d=DEF[r.id];const lab={exposed:'Exposed',faded:'Faded',discarded:'Discarded'}[r.how];badge=`<div class="rbadge b-trap">${icon('mask')}TRAP</div>`;title=`${d.title}`;detail=`<div class="d">${lab}: ${d.lesson}</div><div class="res2">Removed from the run</div>`}
-  else{cnt[r.res]++;const sym=r.res==='blocked'?'shield':r.res==='contained'?'alert':'broken';const word=r.res==='blocked'?'BLOCKED':r.res==='contained'?'CONTAINED':'REACHED<br>PRODUCTION';
+  else{cnt[r.res]++;const sym=r.res==='blocked'?'shield':r.res==='contained'?'alert':'broken';const word=r.res==='blocked'?'BLOCKED':r.res==='contained'?'PARTLY<br>THROUGH':'REACHED<br>PRODUCTION';
    badge=`<div class="rbadge b-${r.res}">${icon(sym)}${word}</div>`;meter=meterHTML(r.str,r.total);
    const res2=r.res==='blocked'?'<span style="color:var(--ok)">No damage</span>':r.res==='contained'?`<span style="color:#b07400">−${r.dmg} budget next sprint</span>`:`<span style="color:var(--red)">${S.demo?'':'−1 life · '}−${r.dmg} budget next sprint</span>`;
    if(r.kind==='finale'){title='Season finale: Big update day';detail=`<div class="d">Areas with 2+ protection: ${r.areas.map(a=>`<span class="mini" style="--c:${AREAS[a].c}">${AREAS[a].name}</span>`).join('')||'none'}</div><div class="res2">${res2}</div>`;meter=meterHTML(3,r.total)}
@@ -735,7 +736,7 @@ function showReport(){
  const chip=(n,c,ic,l)=>n?`<span class="chip" style="background:${c}">${icon(ic)}${n} ${l}</span>`:'';
  const ov=document.createElement('div');ov.className='ov';ov.id='reportOv';
  ov.innerHTML=`<div class="panel rep"><h2>Sprint ${R.sprint} report</h2>
- <div class="rsum">${chip(cnt.blocked,'var(--ok)','shield','blocked')}${chip(cnt.contained,'var(--warn)','alert','contained')}${chip(cnt.through,'var(--red)','broken','reached production')}${chip(cnt.false,'#8a847a','dshield','false alarm'+(cnt.false>1?'s':''))}${S.demo?`<span class="lv">Mistakes so far: ${S.mistakes}</span>`:`<span class="lv">${hearts}&nbsp;${Math.max(0,S.lives)}/3</span>`}</div>
+ <div class="rsum">${chip(cnt.blocked,'var(--ok)','shield','blocked')}${chip(cnt.contained,'var(--warn)','alert','partly through')}${chip(cnt.through,'var(--red)','broken','reached production')}${chip(cnt.false,'#8a847a','dshield','false alarm'+(cnt.false>1?'s':''))}${S.demo?`<span class="lv">So far: ${S.stats.contained} partly through · ${S.stats.through} reached production</span>`:`<span class="lv">${hearts}&nbsp;${Math.max(0,S.lives)}/3</span>`}</div>
  ${R.rows.length?'':'<p class="rnote">Nothing struck this sprint.</p>'}${S.damage&&!S.over?`<p class="rnote">Firefighting: next sprint's budget drops by <b>${S.damage}</b>.</p>`:''}
  ${rows}${extra.map(e=>`<div class="rrow"><div class="rbadge b-info">${icon(e[0])}${e[1].toUpperCase()}</div><div class="d" style="font-size:18px">${e[2]}</div><span></span><span></span></div>`).join('')}
  <div class="rfoot"><span class="rnote">${S.over?(S.demo?'That was the last demo sprint.':'All three lives are gone.'):''}</span><button class="btn red" id="nextBtn">${S.over?'See results':'Next sprint'}</button></div></div>`;
@@ -762,12 +763,12 @@ function rulebook(){
  modal(`<div class="rb"><h2>Rulebook</h2>
  <h3>Goal</h3><p>Survive as many sprints as you can. Each threat that reaches production costs a life; after 3, the run is over. A season is 4 sprints, and the game gets harder each season.</p>
  <h3>A sprint</h3><ol><li><b>Start:</b> cards played in earlier sprints lose 1 pip (not Habits, not cards reinforced last sprint). Budget refills to 5, plus up to 2 carried-over coins. Hand refills to 6. New warnings arrive.</li><li><b>Play:</b> drag practice cards to empty table slots, drag active cards onto their target, drag coins onto table cards to reinforce, drag up to 2 hand cards to the trash to replace them.</li><li><b>End sprint:</b> warnings at "Strikes this sprint" strike. Cards at 0 pips then fade.</li></ol>
- <h3>Blocking</h3><p>Read the warning and work out its problem type. When it strikes, every practice card on the table that protects against that type counts its pips (at least 1; a Habit counts 3). Total ≥ strength: <b>Blocked</b>, and those cards gain 1 pip. Total above 0 but below strength: <b>Contained</b>, next sprint's budget drops by the difference. Total 0: <b>Reached production</b>, −1 life, and next sprint's budget drops by the full strength.</p>
+ <h3>Blocking</h3><p>Read the warning and work out its problem type. When it strikes, every practice card on the table that protects against that type counts its pips (at least 1; a Habit counts 3). Total ≥ strength: <b>Blocked</b>, and those cards gain 1 pip. Total above 0 but below strength: <b>Partly through</b>, next sprint's budget drops by the difference. Total 0: <b>Reached production</b>, −1 life, and next sprint's budget drops by the full strength.</p>
  <h3>Pips and Habits</h3><p>A played card starts at 1 pip. Reinforcing adds 1 pip (once per card per sprint; 1 coin, or 2 coins for the step to 3) and the card skips its next pip loss. At 3 pips a card becomes a <b>Habit</b>: it never loses pips again. A card still at 0 pips at the end of a sprint fades. Hover a reinforced card's pips to see it.</p>
  <h3>Traps</h3><p>Some cards look like practices but protect against nothing. They are revealed when a threat they seem to cover reaches production, when they fade, or when you remove or discard them.</p>
  <h3>Season finale</h3><p>From season 2, the last sprint of each season ends with Big update day: you need at least 3 areas whose practice cards count 2 or more together.</p>
  <h3>Problem types</h3>${typesT}<h3>Practice cards</h3>${cardsT}<h3>Active cards</h3>${actT}
- <h3>Demo mode</h3><p>20 sprints with no lives and a fixed order of cards and warnings. Every threat that is contained or reaches production counts as a mistake and lowers next sprint's budget as usual. The End button stops the demo and shows the results so far.</p>
+ <h3>Demo mode</h3><p>20 sprints with no lives and a fixed order of cards and warnings. Every threat that gets partly through or reaches production counts as a mistake and lowers next sprint's budget as usual. The End button stops the demo and shows the results so far.</p>
  <p class="sub" style="margin-top:14px">TMMi references: TMMi Framework model V2.0, TMMi Foundation, 2026.</p><p style="font-size:13.5px;color:#8a847a;margin:4px 0 0">Note: budget, lives, pips and protection are game mechanics for learning, not part of TMMi's official assessment method.</p></div>`,[{t:'Close',c:'ghost'}],true);
 }
 function toast(t){const el=stage.querySelector('#toast');if(!el)return;el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2200)}
